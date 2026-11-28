@@ -1,4 +1,9 @@
-{ pkgs, spendLedgerPackages, ... }:
+{
+  config,
+  pkgs,
+  spendLedgerPackages,
+  ...
+}:
 
 let
   user = "spend_ledger";
@@ -7,6 +12,16 @@ let
   credentials = "/var/lib/spend-ledger-secrets/credentials.env";
 in
 {
+  sops.secrets."spend-ledger/ingest-token" = {
+    sopsFile = ../magpie/secrets/chatting-ledger.json;
+    key = "ledger_ingest_token";
+  };
+  sops.templates."spend-ledger-ingest.env" = {
+    mode = "0400";
+    content = ''
+      LEDGER_INGEST_TOKEN=${config.sops.placeholder."spend-ledger/ingest-token"}
+    '';
+  };
   users.groups.${user} = { };
   users.users.${user} = {
     isSystemUser = true;
@@ -30,7 +45,8 @@ in
     ];
   };
 
-  # Generate independent, persistent secrets on the host; neither enters the Nix store.
+  # Generate browser credentials on the host. The shared SOPS-managed ingestion
+  # token below overrides the fallback token in this file.
   systemd.services.spend-ledger-secrets = {
     description = "Create spend ledger credentials on first start";
     before = [ "spend-ledger.service" ];
@@ -77,7 +93,10 @@ in
     serviceConfig = {
       User = user;
       Group = user;
-      EnvironmentFile = credentials;
+      EnvironmentFile = [
+        credentials
+        config.sops.templates."spend-ledger-ingest.env".path
+      ];
       ExecStartPre = "${spendLedgerPackages.migrate}/bin/spend-ledger-migrate upgrade head";
       ExecStart = "${spendLedgerPackages.api}/bin/spend-ledger";
       NoNewPrivileges = true;
