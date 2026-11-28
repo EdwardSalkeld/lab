@@ -19,6 +19,7 @@
     ./reverse-proxy.nix
     ./router-syslog.nix
     ./scheduler-db.nix
+    ./spend-ledger.nix
     ./vaultwarden.nix
     ./mcm-db.nix
     ./web.nix
