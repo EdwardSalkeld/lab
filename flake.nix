@@ -28,6 +28,7 @@
     # deliberately not made to follow ours, so the packages built here are the
     # ones Chatting's CI built and tested for that release.
     chatting.url = "github:EdwardSalkeld/chatting/v0.1.773";
+    spend-ledger.url = "github:EdwardSalkeld/spend-ledger/3538469d77270adffd2b5e1dacad4189b0b92a6b";
     media-collection-manager = {
       url = "github:brokensbone/media-collection-manager";
     };
@@ -48,6 +49,7 @@
       linear-export,
       exercise-tracker,
       chatting,
+      spend-ledger,
       media-collection-manager,
       bbmb,
       ...
@@ -287,6 +289,7 @@
             octopusDlPackage = pkgs.octopus-dl;
             linearExportPackage = pkgs.linear-export;
             exerciseTrackerPackage = pkgs.exercise-tracker;
+            spendLedgerPackages = spend-ledger.packages.${system};
             grafanaPackage = pkgsUnstable.grafana;
           };
         };
