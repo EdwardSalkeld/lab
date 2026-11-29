@@ -163,7 +163,7 @@ let
       ledger_url = "https://spend-ledger.int.alcachofa.faith";
       ledger_token_env = "CHATTING_LEDGER_INGEST_TOKEN";
       action_telegram_target = "-5495815712";
-      digest_telegram_target = "-5495815712";
+      digest_telegram_target = "-5412959094";
       # Real mail has a long uncertain tail, so this is the dial for how much
       # of it to accept rather than hold. Everything held stays in the inbox.
       confidence_threshold = 0.8;
