@@ -159,7 +159,7 @@ let
       ];
       mail_link_template = "https://app.fastmail.com/mail/{folder}/{thread}.{email}?u={account}";
       orders_telegram_target = "-5495815712";
-      ledger_telegram_target = "-5495815712";
+      ledger_telegram_target = "-5192776081";
       ledger_url = "https://spend-ledger.int.alcachofa.faith";
       ledger_token_env = "CHATTING_LEDGER_INGEST_TOKEN";
       action_telegram_target = "-5495815712";

@@ -26,7 +26,7 @@ fallback and is overridden by the rendered SOPS environment file. Do not paste
 credentials into chat or source control. Back up the local credentials file
 securely if the browser password needs to survive a host rebuild; if it is lost,
 a new browser password is generated. Chatting's ledger notification destination
-is configured independently and currently uses the orders chat.
+is configured independently in the personal inbox configuration.
 
 The service runs database migrations at startup and restarts on failure. Check
 `systemctl status spend-ledger` and `journalctl -u spend-ledger` if it fails to
