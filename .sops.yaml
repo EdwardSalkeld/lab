@@ -8,6 +8,14 @@ keys:
   - &falcon "age16sppf53kf0gw2cqzrrey8atrn5va5r6s7ntuwulqd5wrhdrk6dvqpuml4p"
 
 creation_rules:
+  - path_regex: nixos/hosts/magpie/secrets/chatting-ledger\.json$
+    key_groups:
+      - age:
+          - *edward_m1
+          - *edward_mac
+          - *vault_backup
+          - *partridge
+          - *magpie
   - path_regex: nixos/hosts/partridge/secrets/.*\.yaml$
     key_groups:
       - age:

@@ -33,6 +33,10 @@
       sopsFile = ./secrets/chatting-jev.json;
       key = "typesafe_api_key";
     };
+    "chatting/ledger_ingest_token" = {
+      sopsFile = ./secrets/chatting-ledger.json;
+      key = "ledger_ingest_token";
+    };
   };
 
   sops.templates."chatting-handler.env" = {
@@ -45,6 +49,7 @@
       CHATTING_TELEGRAM_BOT_TOKEN=${config.sops.placeholder."chatting/telegram_bot_token"}
       CHATTING_PERSONAL_JMAP_TOKEN=${config.sops.placeholder."chatting/personal_jmap_token"}
       CHATTING_GITHUB_WEBHOOK_SECRET=${config.sops.placeholder."chatting/github_webhook_secret"}
+      CHATTING_LEDGER_INGEST_TOKEN=${config.sops.placeholder."chatting/ledger_ingest_token"}
     '';
   };
 
