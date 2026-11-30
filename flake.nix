@@ -2,7 +2,7 @@
   description = "Home lab NixOS configurations";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     # Keep the chatting worker's CLI current with the model selected by
     # chatting. Codex 0.156.1 rejected gpt-6.1-sol; 0.161.0 was verified on
     # magpie with the worker's ChatGPT login.
