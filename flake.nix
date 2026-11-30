@@ -28,7 +28,7 @@
     # deliberately not made to follow ours, so the packages built here are the
     # ones Chatting's CI built and tested for that release.
     chatting.url = "github:EdwardSalkeld/chatting/v0.1.778";
-    spend-ledger.url = "github:EdwardSalkeld/spend-ledger/3538469d77270adffd2b5e1dacad4189b0b92a6b";
+    spend-ledger.url = "github:EdwardSalkeld/spend-ledger/ef69754877175ceaaf57c9331fa385692e3f18cb";
     media-collection-manager = {
       url = "github:brokensbone/media-collection-manager";
     };
