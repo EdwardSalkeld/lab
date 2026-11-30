@@ -16,10 +16,11 @@ resource "proxmox_virtual_environment_vm" "partridge" {
   node_name   = var.proxmox_node_name
   tags        = ["bird", "nixos", "prod"]
 
-  bios       = "ovmf"
-  boot_order = ["scsi0"]
-  on_boot    = true
-  started    = true
+  bios          = "ovmf"
+  scsi_hardware = "virtio-scsi-single"
+  boot_order    = ["scsi0"]
+  on_boot       = true
+  started       = true
 
   agent {
     enabled = true
