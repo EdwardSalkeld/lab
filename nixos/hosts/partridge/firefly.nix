@@ -38,7 +38,10 @@ in
   # Keep the key stable across restarts; it is needed to decrypt existing data.
   systemd.services.firefly-iii-key = {
     description = "Create the Firefly application key on first start";
-    requires = [ "postgresql.service" ];
+    requires = [
+      "postgresql.service"
+      "postgresql-setup.service"
+    ];
     after = [
       "postgresql.service"
       "postgresql-setup.service"
@@ -66,6 +69,7 @@ in
   systemd.services.firefly-iii-setup = {
     requires = [
       "postgresql.service"
+      "postgresql-setup.service"
       "firefly-iii-key.service"
     ];
     after = [
