@@ -53,7 +53,8 @@ in
     script = ''
       set -eu
       if [ ! -s ${appKey} ]; then
-        if [ "$(${config.services.postgresql.package}/bin/psql -d firefly-iii -Atqc "SELECT to_regclass('public.users') IS NOT NULL")" = "t" ]; then
+        initialized="$(${config.services.postgresql.package}/bin/psql -d firefly-iii -Atqc "SELECT to_regclass('public.users') IS NOT NULL")"
+        if [ "$initialized" = "t" ]; then
           echo "Firefly database already exists but its application key is missing; restore the key from backup." >&2
           exit 1
         fi
