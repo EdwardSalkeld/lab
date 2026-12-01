@@ -54,6 +54,10 @@ in
     };
   };
 
+  # glibc can cache the locale archive before PHP-FPM applies pool variables.
+  systemd.services.phpfpm-firefly-iii.environment.LOCALE_ARCHIVE =
+    "${fireflyLocales}/lib/locale/locale-archive";
+
   # Keep the key stable across restarts; it is needed to decrypt existing data.
   systemd.services.firefly-iii-key = {
     description = "Create the Firefly application key on first start";
