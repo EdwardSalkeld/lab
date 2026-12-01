@@ -4,6 +4,7 @@
   imports = [
     ./bitwarden-mirror.nix
     ./forgejo.nix
+    ./firefly.nix
     ./grafana.nix
     ./hardware-configuration.nix
     ./exercise-tracker.nix
