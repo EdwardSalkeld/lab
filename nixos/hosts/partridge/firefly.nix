@@ -4,6 +4,13 @@ let
   domain = "firefly.int.alcachofa.faith";
   dataDir = "/var/lib/firefly-iii";
   appKey = "${dataDir}/app-key";
+  fireflyLocales = pkgs.glibcLocales.override {
+    allLocales = false;
+    locales = [
+      "en_US.UTF-8/UTF-8"
+      "en_GB.UTF-8/UTF-8"
+    ];
+  };
 in
 {
   assertions = [
@@ -35,6 +42,7 @@ in
       "pm.start_servers" = 1;
       "pm.min_spare_servers" = 1;
       "pm.max_spare_servers" = 2;
+      "env[LOCALE_ARCHIVE]" = "${fireflyLocales}/lib/locale/locale-archive";
     };
     settings = {
       APP_KEY_FILE = appKey;
