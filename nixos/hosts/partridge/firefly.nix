@@ -6,6 +6,17 @@ let
   appKey = "${dataDir}/app-key";
 in
 {
+  assertions = [
+    {
+      assertion = builtins.hasAttr config.systemd.services.firefly-iii-key.serviceConfig.User config.users.users;
+      message = "Firefly's key service requires an existing service user.";
+    }
+    {
+      assertion = builtins.hasAttr config.systemd.services.firefly-iii-key.serviceConfig.Group config.users.groups;
+      message = "Firefly's key service requires an existing service group.";
+    }
+  ];
+
   services.postgresql.ensureDatabases = [ "firefly-iii" ];
   services.postgresql.ensureUsers = [
     {
@@ -49,8 +60,8 @@ in
     before = [ "firefly-iii-setup.service" ];
     serviceConfig = {
       Type = "oneshot";
-      User = "firefly-iii";
-      Group = "firefly-iii";
+      User = config.services.firefly-iii.user;
+      Group = config.services.firefly-iii.group;
       UMask = "0077";
     };
     script = ''
