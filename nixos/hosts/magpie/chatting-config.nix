@@ -42,6 +42,8 @@ let
     poll_interval_seconds = 30;
     github_webhook_secret_env = "CHATTING_GITHUB_WEBHOOK_SECRET";
     github_webhook_delivery_enabled = true;
+    # Unowned default-branch failures go to the existing Alerts conversation.
+    github_webhook_unowned_failure_alert_chat_id = "-5594899826";
     # The GitHub account Billy acts as: mentions of it and assignments to it
     # start work, and its own events are dropped as self actions.
     github_webhook_login = "BillyAcachofa";
