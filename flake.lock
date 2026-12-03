@@ -169,11 +169,11 @@
     "octopus-dl": {
       "flake": false,
       "locked": {
-        "lastModified": 1796286032,
-        "narHash": "sha256-Q9Kbr2xLQV99MdKrDwDOnqItNjmbzaf6aw8m3KGSRNs=",
+        "lastModified": 1796307188,
+        "narHash": "sha256-zaLQqWP0CSl9b8DalN7JKs28kXw+GawllhvDAEB+a18=",
         "owner": "EdwardSalkeld",
         "repo": "octopus-dl",
-        "rev": "d4ab7fda30e499dec123422a44a25b400458858b",
+        "rev": "954d4d73f88bdc5eb6071abb7aba528ca3203aa2",
         "type": "github"
       },
       "original": {
