@@ -56,7 +56,7 @@ in
   ];
 
   systemd.services.octopus-dl-db-setup = {
-    description = "Create the usages table and grant octopus-dl access";
+    description = "Create the octopus-dl tables and grant octopus-dl access";
     after = [
       "postgresql.service"
       "postgresql-setup.service"
@@ -100,7 +100,13 @@ in
               ADD COLUMN IF NOT EXISTS transport_error text;
             CREATE INDEX IF NOT EXISTS octopus_api_responses_requested_at_idx
               ON octopus_api_responses (requested_at DESC);
+            CREATE TABLE IF NOT EXISTS octopus_meters (
+              usage_type text PRIMARY KEY,
+              meter_point text NOT NULL,
+              serial_number text NOT NULL
+            );
             GRANT SELECT, INSERT, UPDATE ON TABLE usages TO ${user};
+            GRANT SELECT ON TABLE octopus_meters TO ${user};
             GRANT SELECT, INSERT ON TABLE octopus_api_responses TO ${user};
             GRANT USAGE ON SEQUENCE octopus_api_responses_id_seq TO ${user};
       SQL
