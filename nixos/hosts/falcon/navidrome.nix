@@ -13,6 +13,10 @@ in
   services.nginx.virtualHosts.${domain} = {
     forceSSL = true;
     useACMEHost = domain;
+    # See webhooks.nix.
+    extraConfig = ''
+      add_header Strict-Transport-Security "max-age=86400" always;
+    '';
     locations."/" = {
       # Resolved per request rather than at startup; see webhooks.nix.
       proxyPass = "https://$navidrome_upstream";
