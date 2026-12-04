@@ -466,9 +466,10 @@ https://vault.alcachofa.faith
 ```
 
 It stores data under `/var/lib/vaultwarden` on the dedicated `vaultwarden`
-disk. This first-pass configuration allows signups so you can create the
-initial account. After that account exists, flip
-`SIGNUPS_ALLOWED` to `false` in `nixos/hosts/partridge/vaultwarden.nix`.
+disk. Signups are disabled (`SIGNUPS_ALLOWED = false` in
+`nixos/hosts/partridge/vaultwarden.nix`); they were allowed only while the
+initial account was created. To add another account, set it to `true`, deploy,
+register, then set it back.
 
 After Terraform adds the disk, format it once before switching the NixOS config:
 
