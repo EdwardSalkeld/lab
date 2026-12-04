@@ -77,6 +77,10 @@ in
       root = "${freshrss}/p";
       enableACME = true;
       forceSSL = true;
+      # See webhooks.nix.
+      extraConfig = ''
+        add_header Strict-Transport-Security "max-age=86400" always;
+      '';
 
       locations."/" = {
         tryFiles = "$uri $uri/ /index.php?$args";
