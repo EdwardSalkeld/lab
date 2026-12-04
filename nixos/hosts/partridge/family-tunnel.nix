@@ -45,7 +45,9 @@ in
       "family-tunnel-hello.service"
     ];
     serviceConfig = {
-      ExecStart = "${pkgs.cloudflared}/bin/cloudflared tunnel run --token-file \${CREDENTIALS_DIRECTORY}/tunnel-token";
+      # --post-quantum refuses a classical key exchange instead of falling
+      # back to one. It also pins the transport to QUIC (UDP 7844 outbound).
+      ExecStart = "${pkgs.cloudflared}/bin/cloudflared tunnel run --post-quantum --token-file \${CREDENTIALS_DIRECTORY}/tunnel-token";
       LoadCredential = "tunnel-token:${config.sops.secrets."family-tunnel/token".path}";
       DynamicUser = true;
       ProtectSystem = "strict";
