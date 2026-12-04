@@ -46,7 +46,7 @@ pattern.
 
 - Name: `partridge`
 - Node: `sol`
-- Root disk: 12 GiB on `local-lvm`
+- Root disk: 24 GiB on `local-lvm`
 - Code disk: 5 GiB on `local-lvm`
 - Postgres disk: 5 GiB on `local-lvm`
 - Vaultwarden disk: 2 GiB on `local-lvm`
@@ -62,17 +62,23 @@ pattern.
 - Node: `sol`
 - Root disk: 36 GiB on `local-lvm`
 - Workspace disk: 15 GiB on `local-lvm`
+- Docker/CI disk: 30 GiB on `local-lvm`
 - Network bridge: `vmbr0`
 
-`magpie` is managed by the root Nix flake as `.#magpie`. It is now the base
-host target for moving `chatting` off Blink, so the VM shape includes a small
-dedicated workspace disk mounted separately from the root filesystem when that
-disk is present.
+`magpie` is managed by the root Nix flake as `.#magpie`. It runs `chatting`
+and the Forgejo Actions runner. The workspace disk (`scsi1`, serial
+`magpie-workspace`) is mounted at `/srv/chatting/workspace`, and the Docker/CI
+disk (`scsi2`, serial `magpie-ci`, ext4 labelled `dockerdata`) at
+`/var/lib/docker`, so neither fills the root filesystem. `prevent_destroy`
+guards the VM because it holds both data disks.
 
-The QEMU guest agent is intentionally disabled while `magpie` is an ISO-booted
-installer VM. Enabling it before NixOS is installed makes Proxmox/Terraform wait
-on guest-agent reboot commands that cannot succeed yet. Enable it after the VM
-has a real NixOS install with `qemu-guest-agent` running.
+Terraform still leaves the Proxmox guest-agent option off for `magpie`: the
+resource has no `agent` block and sets `reboot_after_update = false`. Both
+date from when `magpie` was an ISO-booted installer VM, where an enabled agent
+made Proxmox/Terraform wait on guest-agent reboot commands that could not
+succeed. `magpie` now has a real NixOS install running `qemu-guest-agent`
+(`nixos/modules/proxmox-guest.nix`), so the option can be enabled like on
+`partridge` and `kite`; that has not been done yet.
 
 ### Growing Magpie's workspace disk
 
