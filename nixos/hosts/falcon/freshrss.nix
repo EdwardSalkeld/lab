@@ -73,6 +73,18 @@ in
     recommendedProxySettings = true;
     recommendedTlsSettings = true;
 
+    # The combined format plus the TLS version and key-exchange group, to see
+    # which clients negotiate a post-quantum hybrid (X25519MLKEM768). Set at
+    # http level so every vhost on this host inherits it; nothing parses this
+    # file, as Alloy ships only the journal.
+    commonHttpConfig = ''
+      log_format combined_tls '$remote_addr - $remote_user [$time_local] '
+                              '"$request" $status $body_bytes_sent '
+                              '"$http_referer" "$http_user_agent" '
+                              '$ssl_protocol $ssl_curve';
+      access_log /var/log/nginx/access.log combined_tls;
+    '';
+
     virtualHosts.${domain} = {
       root = "${freshrss}/p";
       enableACME = true;
