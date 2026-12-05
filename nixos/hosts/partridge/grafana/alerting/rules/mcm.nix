@@ -3,6 +3,102 @@
 let
   inherit (common) alertsContactPointName prometheusDatasourceUid;
   inherit (builders) mkLokiThresholdAlert;
+  musicIntegrityAlert = {
+    uid = "music-library-integrity";
+    title = "Music library integrity";
+    condition = "C";
+    data = [
+      {
+        refId = "A";
+        datasourceUid = prometheusDatasourceUid;
+        queryType = "";
+        relativeTimeRange = {
+          from = 600;
+          to = 0;
+        };
+        model = {
+          datasource = {
+            type = "prometheus";
+            uid = prometheusDatasourceUid;
+          };
+          editorMode = "code";
+          # A single scalar also detects a missing exporter, missing metric, or stalled timer.
+          expr = "(max(music_library_integrity_missing_files + music_library_integrity_split_albums + music_library_integrity_unindexed_tracks + (1 - music_library_integrity_success)) or vector(1)) + (max((time() - music_library_integrity_last_run_timestamp_seconds) > bool 7200) or vector(1))";
+          instant = true;
+          intervalMs = 1000;
+          maxDataPoints = 43200;
+          refId = "A";
+        };
+      }
+      {
+        refId = "B";
+        datasourceUid = "__expr__";
+        queryType = "";
+        relativeTimeRange = {
+          from = 0;
+          to = 0;
+        };
+        model = {
+          datasource = {
+            type = "__expr__";
+            uid = "__expr__";
+          };
+          expression = "A";
+          intervalMs = 1000;
+          maxDataPoints = 43200;
+          reducer = "last";
+          refId = "B";
+          type = "reduce";
+        };
+      }
+      {
+        refId = "C";
+        datasourceUid = "__expr__";
+        queryType = "";
+        relativeTimeRange = {
+          from = 0;
+          to = 0;
+        };
+        model = {
+          conditions = [
+            {
+              evaluator = {
+                params = [ 0 ];
+                type = "gt";
+              };
+              operator.type = "and";
+              query.params = [ "C" ];
+              reducer.type = "last";
+              type = "query";
+            }
+          ];
+          datasource = {
+            type = "__expr__";
+            uid = "__expr__";
+          };
+          expression = "B";
+          intervalMs = 1000;
+          maxDataPoints = 43200;
+          refId = "C";
+          type = "threshold";
+        };
+      }
+    ];
+    noDataState = "Alerting";
+    execErrState = "Error";
+    for = "5m";
+    annotations = {
+      summary = "Music library integrity needs attention";
+      description = "Missing Navidrome files, split albums, unmatched Beets tracks, or a failed/stale checker. Inspect /var/lib/music-integrity/check.log and journalctl -u music-integrity on kite.";
+    };
+    labels = {
+      service = "music-integrity";
+      severity = "warning";
+      host = "kite";
+    };
+    notification_settings.receiver = alertsContactPointName;
+    isPaused = false;
+  };
   # MCM pauses ingest/reconcile/plays when its Spotify refresh token is missing or
   # expired (§8c re-auth). The app always exports mcm_spotify_connected (1 connected,
   # 0 reconnect-needed), so alert when it reads 0. NoData is left OK: a full MCM outage
@@ -130,6 +226,7 @@ in
     rules = [
       mcmSpotifyDisconnectedAlert
       mcmTransmissionFailuresAlert
+      musicIntegrityAlert
     ];
   }
 ]

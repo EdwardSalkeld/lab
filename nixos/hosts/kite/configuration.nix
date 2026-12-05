@@ -7,6 +7,7 @@
     ./photoview.nix
     ./mcm.nix
     ./backups.nix
+    ./music-integrity.nix
   ];
 
   networking.hostName = "kite";
