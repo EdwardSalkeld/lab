@@ -43,17 +43,32 @@ class IntegrityTest(unittest.TestCase):
         self.assertEqual(result["unmatched"], [])
         with sqlite3.connect(self.nav) as db:
             db.execute("update media_file set album_id='a' where path='two.flac'")
-        self.assertEqual(module.check(self.beets, self.nav, "/music", "/legacy")["split"], [])
+        self.assertEqual(
+            module.check(self.beets, self.nav, "/music", "/legacy")["split"], []
+        )
 
     def test_failure_is_logged_and_exported(self):
         out = self.root / "out"
-        cmd = [sys.executable, str(SCRIPT), "--beets", str(self.beets), "--navidrome",
-               str(self.root / "absent"), "--music-root", "/music", "--legacy-root",
-               "/legacy", "--output", str(out)]
+        cmd = [
+            sys.executable,
+            str(SCRIPT),
+            "--beets",
+            str(self.beets),
+            "--navidrome",
+            str(self.root / "absent"),
+            "--music-root",
+            "/music",
+            "--legacy-root",
+            "/legacy",
+            "--output",
+            str(out),
+        ]
         result = subprocess.run(cmd, capture_output=True, text=True)
         self.assertEqual(result.returncode, 1)
         self.assertIn('"status": "error"', (out / "check.log").read_text())
-        self.assertIn("music_library_integrity_success 0", (out / "integrity.prom").read_text())
+        self.assertIn(
+            "music_library_integrity_success 0", (out / "integrity.prom").read_text()
+        )
 
 
 if __name__ == "__main__":
