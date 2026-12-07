@@ -12,6 +12,12 @@ let
   triggerDomain = "octopus-dl.int.alcachofa.faith";
   triggerPort = 8790;
   psql = "${config.services.postgresql.package}/bin/psql";
+  meterSecret = key: {
+    sopsFile = ./secrets/octopus-dl-meters.yaml;
+    inherit key;
+    owner = "postgres";
+    group = "postgres";
+  };
 in
 {
   # The endpoint is deliberately restricted at nginx to the Magpie worker's
@@ -40,6 +46,33 @@ in
     mode = "0400";
     content = ''
       OCTOPUS_API_KEY=${config.sops.placeholder."octopus-dl/octopus_api_key"}
+    '';
+  };
+
+  # The meter identifiers live in the octopus_meters table rather than in the
+  # octopus-dl source. They are kept in sops only so they stay out of this
+  # public repository; db-setup writes them to the table on every start.
+  sops.secrets."octopus-dl/electricity_mpan" = meterSecret "electricity_mpan";
+  sops.secrets."octopus-dl/electricity_serial" = meterSecret "electricity_serial";
+  sops.secrets."octopus-dl/gas_mprn" = meterSecret "gas_mprn";
+  sops.secrets."octopus-dl/gas_serial" = meterSecret "gas_serial";
+
+  sops.templates."octopus-dl-meters.sql" = {
+    owner = "postgres";
+    group = "postgres";
+    mode = "0400";
+    restartUnits = [ "octopus-dl-db-setup.service" ];
+    content = ''
+      INSERT INTO octopus_meters (usage_type, meter_point, serial_number) VALUES
+        ('electricity', '${config.sops.placeholder."octopus-dl/electricity_mpan"}', '${
+          config.sops.placeholder."octopus-dl/electricity_serial"
+        }'),
+        ('gas', '${config.sops.placeholder."octopus-dl/gas_mprn"}', '${
+          config.sops.placeholder."octopus-dl/gas_serial"
+        }')
+      ON CONFLICT (usage_type) DO UPDATE SET
+        meter_point = EXCLUDED.meter_point,
+        serial_number = EXCLUDED.serial_number;
     '';
   };
 
@@ -110,6 +143,8 @@ in
             GRANT SELECT, INSERT ON TABLE octopus_api_responses TO ${user};
             GRANT USAGE ON SEQUENCE octopus_api_responses_id_seq TO ${user};
       SQL
+            ${psql} -v ON_ERROR_STOP=1 --dbname=${dbName} \
+              --file=${config.sops.templates."octopus-dl-meters.sql".path}
     '';
   };
 
