@@ -150,7 +150,12 @@ On pushes to `main`, the `deploy` workflow first builds and publishes the
 system closure of every host in the flake's `nixosConfigurations` from the
 exact commit. It then joins Tailscale as
 `tag:ci`, SSHes to `deploy@fourth.ts.alcachofa.faith`, and asks the orchestrator
-to run `apply-terraform` followed by a pinned, cache-only `nix-switch`. See
+to run `apply-terraform` followed by a pinned, cache-only `nix-switch`. The
+Terraform apply is skipped when no commit since the last push deploy that
+succeeded touches `terraform/` or its two deploy scripts, so a deploy that
+touches no Terraform does not need the state backend. Running the workflow by
+hand always applies; do that after changing a Terraform input that lives
+outside this repository, such as a variable on fourth. See
 [`docs/ci-built-nixos-deploy.md`](../docs/ci-built-nixos-deploy.md) for cache
 setup and bootstrapping a host by hand.
 
