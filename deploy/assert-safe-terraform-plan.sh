@@ -18,12 +18,12 @@ unsafe_changes="$(jq -r '
         or .address == "proxmox_virtual_environment_vm.magpie"
         or .address == "proxmox_virtual_environment_vm.partridge"
       )
-    | select(any(.change.actions[]; . == "create" or . == "delete"))
+    | select(any(.change.actions[]; . == "create" or . == "delete" or . == "forget"))
     | "\(.address): \(.change.actions | join(","))"
   ' "$plan_json")"
 
 if [[ -n "$unsafe_changes" ]]; then
-  echo "refusing Terraform plan that creates, deletes, or replaces a protected VM:" >&2
+  echo "refusing Terraform plan that creates, deletes, replaces, or forgets a protected VM:" >&2
   printf '%s\n' "$unsafe_changes" >&2
   exit 1
 fi
@@ -69,7 +69,7 @@ unsafe_updates="$(jq -r --rawfile allowlist "$allowlist" '
         - [$allowed[] | select(.address == $address) | .attribute]
       ) as $refused
     | if ($changed | length) == 0 then
-        "\($address): update with no changed attribute found"
+        "\($address): update with no changed attribute found (cannot be allowed by name; read the plan)"
       elif ($refused | length) > 0 then
         "\($address): \($refused | join(", "))"
       else

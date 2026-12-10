@@ -100,6 +100,7 @@ for address in "${addresses[@]}"; do
   expect 1 "$address" '["create","delete"]'
   expect 1 "$address" '["create"]'
   expect 1 "$address" '["delete"]'
+  expect 1 "$address" '["forget"]'
   expect 0 "$address" '["no-op"]'
   expect 0 "$address" '["read"]'
 

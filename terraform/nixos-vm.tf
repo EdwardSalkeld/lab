@@ -112,7 +112,8 @@ resource "proxmox_virtual_environment_vm" "partridge" {
   # Stateful host (postgres, prometheus, loki, vaultwarden, forgejo). Block any
   # destroy/replace so auto-apply can never recreate it; a real teardown is two
   # passes — remove this, then destroy. In-place changes like disk grows are
-  # unaffected.
+  # unaffected by this, but the plan guard refuses them unless
+  # vm-update-allowlist names the attribute.
   lifecycle {
     prevent_destroy = true
   }
