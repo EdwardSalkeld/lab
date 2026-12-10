@@ -20,6 +20,8 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
+  # Read access to runs lets apply-terraform find the last deploy that succeeded.
+  actions: read
   contents: read
 
 jobs:
@@ -144,7 +146,50 @@ jobs:
     if: ${{ !inputs.build_only }}
     runs-on: ubuntu-latest
     steps:
+      - name: checkout with history
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The apply script plans without refreshing, so a plan against unchanged
+      # Terraform is always empty. Skipping it keeps a deploy that touches no
+      # Terraform from depending on the state backend being reachable.
+      #
+      # It looks at every commit since the last push deploy that succeeded, not
+      # just the pushed one: a deploy that failed or was superseded while
+      # pending may have left Terraform changes unapplied. It asks whether any
+      # of those commits touched Terraform rather than comparing the two ends,
+      # because a change that was applied and then reverted still needs the
+      # revert applying. Anything uncertain applies. A manual run always applies.
+      - name: decide whether terraform needs applying
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          apply=true
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            last="$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy.yml \
+              --branch main --event push --status success --limit 1 \
+              --json headSha --jq '.[0].headSha // empty' || true)"
+            if [ -n "$last" ] && git merge-base --is-ancestor "$last" "$GITHUB_SHA" 2>/dev/null; then
+              touched="$(git rev-list --full-history "${last}..${GITHUB_SHA}" -- \
+                terraform deploy/apply-terraform.sh deploy/assert-safe-terraform-plan.sh)"
+              if [ -z "$touched" ]; then
+                apply=false
+                echo "No commit since ${last}, the last successful deploy, touches Terraform; skipping the apply."
+              else
+                echo "Terraform was touched since ${last}, the last successful deploy."
+              fi
+            else
+              echo "No usable last successful deploy (found: ${last:-none}); applying."
+            fi
+          fi
+          echo "apply=${apply}" >> "$GITHUB_OUTPUT"
+
       - name: tailscale
+        if: steps.decide.outputs.apply == 'true'
         uses: tailscale/github-action@v4
         with:
           version: 1.106.3
@@ -154,6 +199,7 @@ jobs:
           ping: fourth.ts.alcachofa.faith
 
       - name: install ssh key
+        if: steps.decide.outputs.apply == 'true'
         run: |
           install -d -m 0700 ~/.ssh
           printf '%s\n' "${{ secrets.FOURTH_DEPLOY_SSH_KEY }}" > ~/.ssh/deploy
@@ -162,6 +208,7 @@ jobs:
       # Repo is pinned to this key by the forced command on fourth, so we only
       # send the job name.
       - name: trigger apply-terraform on the orchestrator
+        if: steps.decide.outputs.apply == 'true'
         run: |
           ssh \
             -i ~/.ssh/deploy \
