@@ -13,6 +13,13 @@ let
           valid_http_versions: [ "HTTP/1.1", "HTTP/2.0" ]
           follow_redirects: true
   '';
+  # A host scraped at its tailnet address. The instance label keeps the LAN
+  # name these series have always carried, so dashboards, alert rules and
+  # history are unaffected by which network the scrape crosses.
+  tailnetTarget = host: port: {
+    targets = [ "${host}.ts.alcachofa.faith:${toString port}" ];
+    labels.instance = "${host}.int.alcachofa.faith:${toString port}";
+  };
 in
 {
   fileSystems."/var/lib/prometheus" = {
@@ -116,28 +123,23 @@ in
       {
         job_name = "cadvisor";
         scrape_interval = "5s";
-        static_configs = [
-          {
-            targets = [
-              "fourth.int.alcachofa.faith:8080"
-            ];
-          }
-        ];
+        static_configs = [ (tailnetTarget "fourth" 8080) ];
       }
       {
         job_name = "node";
         static_configs = [
           {
+            # Sol and Luna are not on the tailnet, and Partridge is this host.
             targets = [
-              "fourth.int.alcachofa.faith:9100"
               "sol.int.alcachofa.faith:9100"
               "luna.int.alcachofa.faith:9100"
               "falcon.ts.alcachofa.faith:9100"
-              "magpie.int.alcachofa.faith:9100"
               "partridge.int.alcachofa.faith:9100"
-              "kite.int.alcachofa.faith:9100"
             ];
           }
+          (tailnetTarget "fourth" 9100)
+          (tailnetTarget "magpie" 9100)
+          (tailnetTarget "kite" 9100)
         ];
       }
       {
