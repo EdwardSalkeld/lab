@@ -20,7 +20,10 @@ resource "proxmox_virtual_environment_vm" "partridge" {
   scsi_hardware = "virtio-scsi-single"
   boot_order    = ["scsi0"]
   on_boot       = true
-  started       = true
+  # An in-place change must not reboot the host that runs the database, git
+  # hosting and the password vault.
+  reboot_after_update = false
+  started             = true
 
   agent {
     enabled = true
