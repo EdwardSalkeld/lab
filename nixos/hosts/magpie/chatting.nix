@@ -168,6 +168,7 @@ in
         # sharing its TypeSafe key. It stays off until the cache path is set.
         # /var/lib/worker is already in ReadWritePaths.
         "CHATTING_PERSONAL_CACHE_PATH=/var/lib/worker/personal-inbox-cache.db"
+        "CHATTING_PERSONAL_PDF_ROOT=/srv/chatting/attachments/personal-inbox-ledger"
         # Personal triage feedback is data in memory, refreshed per new mail.
         "CHATTING_PERSONAL_RULES_REPO=/srv/chatting/workspace/memory"
         # Skip routine bot updates using the reviewed owner policy in memory.
