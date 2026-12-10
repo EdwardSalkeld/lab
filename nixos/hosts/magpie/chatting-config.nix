@@ -36,7 +36,7 @@ let
     bbmb_address = "127.0.0.1:9876";
     # One-use secret submission links are handled by the platform UI.
     secrets_workspace_root = workspacesDir;
-    secrets_public_base_url = "https://chatting.int.alcachofa.faith";
+    secrets_public_base_url = "https://chatting.alcachofa.faith";
     # Prometheus now scrapes through nginx, so this need not leave the host.
     metrics_host = "127.0.0.1";
     poll_interval_seconds = 30;
@@ -162,7 +162,7 @@ let
       mail_link_template = "https://app.fastmail.com/mail/{folder}/{thread}.{email}?u={account}";
       orders_telegram_target = "-5495815712";
       ledger_telegram_target = "-5192776081";
-      ledger_url = "https://spend-ledger.int.alcachofa.faith";
+      ledger_url = "https://spend-ledger.alcachofa.faith";
       ledger_token_env = "CHATTING_LEDGER_INGEST_TOKEN";
       action_telegram_target = "-5495815712";
       digest_telegram_target = "-5412959094";

@@ -66,7 +66,7 @@ in
         scrape_interval = "5s";
         scheme = "https";
         static_configs = [
-          { targets = [ "chatting-bbmb.int.alcachofa.faith" ]; }
+          { targets = [ "chatting-bbmb.alcachofa.faith" ]; }
         ];
       }
       {
@@ -74,7 +74,7 @@ in
         scrape_interval = "5s";
         scheme = "https";
         static_configs = [
-          { targets = [ "chatting-handler.int.alcachofa.faith" ]; }
+          { targets = [ "chatting-handler.alcachofa.faith" ]; }
         ];
       }
       {
@@ -82,7 +82,7 @@ in
         scrape_interval = "5s";
         scheme = "https";
         static_configs = [
-          { targets = [ "chatting-worker.int.alcachofa.faith" ]; }
+          { targets = [ "chatting-worker.alcachofa.faith" ]; }
         ];
       }
       {
