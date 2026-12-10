@@ -214,6 +214,10 @@ sudo mkfs.ext4 -F /dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi4
 ```
 
 The scrape config covers the active lab hosts and their exported metrics.
+Fourth, Magpie and Kite are scraped at their `ts.alcachofa.faith` names and keep
+their `int.alcachofa.faith` names as the `instance` label. Falcon has only a
+`ts` name, and Partridge scrapes itself. Sol, Luna and the router are not on
+the tailnet and are scraped over the LAN.
 
 Example Prometheus scrape config:
 
