@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  pkgs,
   ...
 }:
 
@@ -10,18 +9,27 @@ let
   role = "wantlist";
   lanCidr = "10.4.1.0/24";
   lanInterface = "ens18";
-  passwordFile = "/var/lib/postgresql/wantlist-db-password";
+  # Kite's tailnet address: MCM connects to postgres.alcachofa.faith, which
+  # resolves to Partridge's tailnet address.
+  tailnetClientCidr = "100.77.23.72/32";
   psql = "${config.services.postgresql.package}/bin/psql";
+  secretPath = config.sops.secrets."mcm-db/password".path;
 in
 {
-  # Database for MCM on Kite. Its existing database, role, and password file
-  # retain their historical Wantlist names to avoid a data/credential migration.
-  # The app connects here over the LAN; only its
-  # Postgres lives on Partridge. Postgres already listens on all interfaces
-  # (see scheduler-db.nix) — this adds the login role, its LAN-only pg_hba rule and a password.
-  # The role OWNS its database so the app can run its own Alembic migrations. Password is
-  # generated on-host (like scheduler-db); read it off partridge for the app's .env:
-  #   sudo cat /var/lib/postgresql/wantlist-db-password
+  # Database for MCM on Kite. Its existing database and role retain their
+  # historical Wantlist names to avoid a data migration. Only MCM's Postgres
+  # lives on Partridge. Postgres already listens on all interfaces (see
+  # scheduler-db.nix) — this adds the login role, its pg_hba rules and a password.
+  # The role OWNS its database so the app can run its own Alembic migrations.
+  # The password is the sops secret below; Kite holds the same value in its own
+  # sops file (nixos/hosts/kite/secrets/mcm-db.yaml).
+  sops.secrets."mcm-db/password" = {
+    sopsFile = ./secrets/mcm-db.yaml;
+    key = "password";
+    owner = "postgres";
+    group = "postgres";
+  };
+
   services.postgresql.ensureDatabases = [ dbName ];
   services.postgresql.ensureUsers = [
     {
@@ -30,23 +38,15 @@ in
     }
   ];
 
-  # LAN-facing only, not the tailnet: open 5432 on the LAN interface (mirrors postgres-readonly)
-  # and restrict this role to the LAN subnet at the pg_hba layer. Postgres rejects any MCM
-  # connection without a matching rule, so tailnet clients can't reach this database even though
-  # tailscale0 is a trusted interface. Appended after the base rules in scheduler-db.nix.
+  # Open 5432 on the LAN interface (mirrors postgres-readonly); tailscale0 is
+  # already a trusted interface. Postgres rejects any MCM connection without a
+  # matching rule, so the role is restricted at the pg_hba layer to the LAN
+  # subnet and Kite's tailnet address. Appended after the base rules in
+  # scheduler-db.nix.
   networking.firewall.interfaces.${lanInterface}.allowedTCPPorts = [ 5432 ];
   services.postgresql.authentication = lib.mkAfter ''
     host ${dbName} ${role} ${lanCidr} scram-sha-256
-  '';
-
-  system.activationScripts.mcmDbPassword.text = ''
-    install -d -m 0700 -o postgres -g postgres /var/lib/postgresql
-    if [ ! -s ${passwordFile} ]; then
-      umask 077
-      ${pkgs.openssl}/bin/openssl rand -hex 32 > ${passwordFile}
-    fi
-    chown postgres:postgres ${passwordFile}
-    chmod 0400 ${passwordFile}
+    host ${dbName} ${role} ${tailnetClientCidr} scram-sha-256
   '';
 
   systemd.services.mcm-db-setup = {
@@ -66,7 +66,7 @@ in
       Group = "postgres";
     };
     script = ''
-      db_password="$(tr -d '\n' < ${passwordFile})"
+      db_password="$(tr -d '\n' < ${secretPath})"
       ${psql} -v ON_ERROR_STOP=1 --set=db_password="$db_password" --dbname=postgres <<'SQL'
       ALTER ROLE ${role} WITH LOGIN PASSWORD :'db_password';
       SQL

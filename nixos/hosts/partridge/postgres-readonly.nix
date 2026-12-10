@@ -10,6 +10,15 @@ let
   ];
   lanCidr = "10.4.1.0/24";
   lanInterface = "ens18";
+  # Magpie's tailnet address: the chatting worker connects to
+  # postgres.alcachofa.faith, which resolves to Partridge's tailnet address.
+  tailnetClientCidr = "100.74.103.13/32";
+  clientCidrs = [
+    lanCidr
+    tailnetClientCidr
+  ];
+  hbaRule = db: cidr: "host ${db} ${role} ${cidr} scram-sha-256";
+  hbaRules = lib.concatMap (db: map (hbaRule db) clientCidrs) readableDbs;
   psql = "${config.services.postgresql.package}/bin/psql";
   secretPath = config.sops.secrets."postgres-readonly/readonly_password".path;
 in
@@ -25,17 +34,15 @@ in
     { name = role; }
   ];
 
-  # Reachable from the LAN (the chatting worker connects over it), not just the
-  # tailnet. Postgres already listens on all interfaces; open 5432 only on the
-  # LAN interface so it is not exposed on any other link.
+  # Reachable from the LAN as well as the tailnet (tailscale0 is a trusted
+  # interface). Postgres already listens on all interfaces; open 5432 only on
+  # the LAN interface so it is not exposed on any other link.
   networking.firewall.interfaces.${lanInterface}.allowedTCPPorts = [ 5432 ];
 
   # Restrict billy_ro at the pg_hba layer to exactly the readable databases from
-  # the LAN subnet, as defence in depth on top of the table grants. Appended
-  # after the rules defined in scheduler-db.nix.
-  services.postgresql.authentication = lib.mkAfter (
-    lib.concatMapStringsSep "\n" (db: "host ${db} ${role} ${lanCidr} scram-sha-256") readableDbs
-  );
+  # the LAN subnet and Magpie's tailnet address, as defence in depth on top of
+  # the table grants. Appended after the rules defined in scheduler-db.nix.
+  services.postgresql.authentication = lib.mkAfter (lib.concatStringsSep "\n" hbaRules);
 
   systemd.services.postgres-readonly-setup = {
     description = "Configure the ${role} read-only role and grant SELECT on data databases";
