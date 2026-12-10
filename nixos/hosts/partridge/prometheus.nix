@@ -1,7 +1,7 @@
 { pkgs, ... }:
 
 let
-  prometheusDomain = "prometheus.int.alcachofa.faith";
+  prometheusDomain = "prometheus.alcachofa.faith";
   prometheusPort = 9090;
   blackboxConfig = pkgs.writeText "blackbox-exporter.yml" ''
     modules:
@@ -27,7 +27,10 @@ in
     fsType = "ext4";
   };
 
-  alcachofa.partridge.reverseProxy.routes.${prometheusDomain}.port = prometheusPort;
+  alcachofa.partridge.reverseProxy.routes.${prometheusDomain} = {
+    port = prometheusPort;
+    formerDomains = [ "prometheus.int.alcachofa.faith" ];
+  };
   alcachofa.remoteDeploy.postSwitchHttpChecks = [
     "http://127.0.0.1:${toString prometheusPort}/-/ready"
   ];

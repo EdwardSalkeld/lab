@@ -1,15 +1,16 @@
 # Spend ledger on Partridge
 
 The ledger runs on Partridge behind the HTTPS reverse proxy at
-`https://spend-ledger.int.alcachofa.faith/`. The proxy permits the home LAN and
+`https://spend-ledger.alcachofa.faith/`. The proxy permits the home LAN and
 tailnet. The API listens only on loopback; PostgreSQL uses peer authentication
 over its local socket. The `spend_ledger` database is included in Partridge's
 existing PostgreSQL backup job.
 
-Before using the URL, arrange for `spend-ledger.int.alcachofa.faith` to resolve
-to Partridge (for example, a local DNS alias to `partridge.int.alcachofa.faith`).
-DNS for that name is managed outside this repository. The proxy adds the name
-to Partridge's DNS-validated ACME certificate.
+The name is a public alias of `partridge.ts.alcachofa.faith`, managed outside
+this repository, so it resolves to Partridge's tailnet address. The proxy adds
+the name to Partridge's DNS-validated ACME certificate. The earlier name,
+`spend-ledger.int.alcachofa.faith`, is still served while callers move, and
+is the one a LAN client that is not on the tailnet has to use.
 
 On first start a root-only environment file is generated on Partridge. The UI
 username is `edward`; an administrator can retrieve the password over a secure

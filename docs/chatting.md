@@ -61,7 +61,7 @@ the new worker/supervisor interpreters before declaring the upgrade complete.
 9876 with metrics on 9877; the handler uses 9464 for metrics/admin and loopback
 9467 for egress; the worker activity UI uses 9465. The platform UI listens on
 loopback 9466, proxies the handler and worker ports, and is served at
-`https://chatting.int.alcachofa.faith` to LAN and tailnet clients only. Check the Nix configuration for installed
+`https://chatting.alcachofa.faith`, which resolves to Magpie's tailnet address. Nginx admits LAN and tailnet clients only; a LAN client that is not on the tailnet uses the earlier name, `chatting.int.alcachofa.faith`. Check the Nix configuration for installed
 addresses and access rules.
 
 The handler receives integration secrets through SOPS-rendered environment
