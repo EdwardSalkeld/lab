@@ -42,6 +42,31 @@ remote-only bootstrap exercise starts, add its Terraform resources in a branch
 and use [../docs/wren-playbook.md](../docs/wren-playbook.md) as the reference
 pattern.
 
+## Plan Guard
+
+The deploy applies Terraform unattended on every merge to `main`, so
+`deploy/assert-safe-terraform-plan.sh` checks each plan first, on pull requests
+and before the apply. For the three VMs it refuses:
+
+- any create, delete or replace;
+- any in-place update, unless every changed top-level attribute is either
+  `reboot_after_update` or listed for that VM in
+  [vm-update-allowlist](vm-update-allowlist).
+
+`reboot_after_update` is always allowed because it only tells the provider how
+to apply later changes and sends nothing to Proxmox. Everything else is refused
+by default because a VM attached to the wrong resource address, for example by
+an import with the wrong ID, shows up as an in-place update that would rename
+or resize it.
+
+To change a VM in place, add a line such as
+`proxmox_virtual_environment_vm.magpie memory` to the allowlist in the same pull
+request, check in the pull request's plan that the change is the intended one,
+and remove the line once it has been applied. A refused plan names the
+attributes that need allowing.
+
+`scripts/check-terraform-plan-guard.sh` tests the guard and runs in CI.
+
 ## Repo-Managed VM
 
 - Name: `partridge`
@@ -55,6 +80,8 @@ pattern.
 - Network bridge: `vmbr0`
 
 `partridge` is managed by the root Nix flake as `.#partridge`.
+`reboot_after_update = false` keeps an in-place Terraform change from
+rebooting it, since it runs the database, git hosting and the password vault.
 
 ## Chatting Host
 
@@ -177,7 +204,7 @@ set for any plan or apply that touches `kite`. The VM shape is:
 The guest config is exposed as `.#kite`. Its external multi-TB media disks
 (`scsi4`, `scsi5`) and the USB DAC are attached on luna by hand, because
 Proxmox allows raw host devices only for `root@pam`, not Terraform's API token.
-`ignore_changes = [disk]` keeps plans from detaching them, and
+`ignore_changes = [disk, usb]` keeps plans from detaching them, and
 `prevent_destroy` guards the VM. [../docs/luna-proxmox-plan.md](../docs/luna-proxmox-plan.md)
 records how luna and kite were set up.
 

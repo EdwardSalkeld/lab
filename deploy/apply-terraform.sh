@@ -2,8 +2,9 @@
 # Run on the orchestrator (fourth) by /opt/deploy/run.sh.
 # Applies the lab terraform (Proxmox VMs) against the Terraform Cloud backend.
 # Auth: TF_TOKEN_app_terraform_io comes from /var/lib/deploy/creds/lab.env.
-# Safety: protected VMs are rejected if a plan would create, delete, or replace
-# them, rather than auto-applying a potentially destructive plan.
+# Safety: a plan is rejected rather than auto-applied if it would create,
+# delete, or replace a protected VM, or change one in place in a way that
+# terraform/vm-update-allowlist does not allow.
 set -euo pipefail
 
 : "${TF_TOKEN_app_terraform_io:?TFC token missing — set it in creds/lab.env}"

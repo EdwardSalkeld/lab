@@ -1,0 +1,12 @@
+# In-place changes to protected VMs that deploy/assert-safe-terraform-plan.sh
+# lets a plan make. One per line:
+#
+#   RESOURCE_ADDRESS TOP_LEVEL_ATTRIBUTE
+#
+# for example:
+#
+#   proxmox_virtual_environment_vm.magpie memory
+#
+# Add the line in the pull request that makes the change, having checked in its
+# plan that the change is the intended one, and remove it once it has been
+# applied. reboot_after_update needs no entry.
