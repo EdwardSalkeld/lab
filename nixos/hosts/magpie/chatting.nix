@@ -178,6 +178,9 @@ in
         # --ignore-user-config and so does not see the model named in
         # codex-config.toml. Name it here or Codex picks its own default.
         "CHATTING_PERSONAL_SUMMARY_MODEL=gpt-6-luna"
+        # Scripts in the memory workspace that query Partridge's PostgreSQL
+        # take the host from here and only the credentials from their store.
+        "OCTOPUS_PG_HOST=postgres.alcachofa.faith"
       ];
       EnvironmentFile = config.sops.templates."chatting-worker.env".path;
       ExecStart = "${workerBin} --config ${workerConfigPath}";
