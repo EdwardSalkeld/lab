@@ -132,14 +132,14 @@ in
         job_name = "node";
         static_configs = [
           {
-            # Sol and Luna are not on the tailnet, and Partridge is this host.
+            # Partridge is this host.
             targets = [
-              "sol.int.alcachofa.faith:9100"
-              "luna.int.alcachofa.faith:9100"
               "falcon.ts.alcachofa.faith:9100"
               "partridge.int.alcachofa.faith:9100"
             ];
           }
+          (tailnetTarget "sol" 9100)
+          (tailnetTarget "luna" 9100)
           (tailnetTarget "fourth" 9100)
           (tailnetTarget "magpie" 9100)
           (tailnetTarget "kite" 9100)
@@ -155,12 +155,8 @@ in
         job_name = "pve";
         metrics_path = "/pve";
         static_configs = [
-          {
-            targets = [
-              "sol.int.alcachofa.faith:9221"
-              "luna.int.alcachofa.faith:9221"
-            ];
-          }
+          (tailnetTarget "sol" 9221)
+          (tailnetTarget "luna" 9221)
         ];
       }
       {
