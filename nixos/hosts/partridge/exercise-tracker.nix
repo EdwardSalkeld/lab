@@ -5,7 +5,7 @@ let
   group = user;
   grafanaRole = "grafana";
   dbName = "exercise_tracker";
-  domain = "exercise-tracker.int.alcachofa.faith";
+  domain = "exercise-tracker.alcachofa.faith";
   port = 8081;
   psql = "${config.services.postgresql.package}/bin/psql";
 in
@@ -26,7 +26,10 @@ in
     '';
   };
 
-  alcachofa.partridge.reverseProxy.routes.${domain}.port = port;
+  alcachofa.partridge.reverseProxy.routes.${domain} = {
+    inherit port;
+    formerDomains = [ "exercise-tracker.int.alcachofa.faith" ];
+  };
 
   users.groups.${group} = { };
   users.users.${user} = {

@@ -7,7 +7,7 @@
 
 let
   user = "spend_ledger";
-  domain = "spend-ledger.int.alcachofa.faith";
+  domain = "spend-ledger.alcachofa.faith";
   port = 8082;
   credentials = "/var/lib/spend-ledger-secrets/credentials.env";
 in
@@ -38,6 +38,7 @@ in
 
   alcachofa.partridge.reverseProxy.routes.${domain} = {
     inherit port;
+    formerDomains = [ "spend-ledger.int.alcachofa.faith" ];
     allowedCIDRs = [
       "10.4.0.0/23"
       "100.64.0.0/10"

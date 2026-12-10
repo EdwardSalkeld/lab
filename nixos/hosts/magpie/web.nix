@@ -3,11 +3,19 @@
 { config, lib, ... }:
 
 let
-  workerDomain = "chatting-worker.int.alcachofa.faith";
-  handlerDomain = "chatting-handler.int.alcachofa.faith";
-  bbmbDomain = "chatting-bbmb.int.alcachofa.faith";
-  platformDomain = "chatting.int.alcachofa.faith";
+  workerDomain = "chatting-worker.alcachofa.faith";
+  handlerDomain = "chatting-handler.alcachofa.faith";
+  bbmbDomain = "chatting-bbmb.alcachofa.faith";
+  platformDomain = "chatting.alcachofa.faith";
   hostDomain = "magpie.int.alcachofa.faith";
+  # The names the chatting sites had under int.alcachofa.faith. Each is still
+  # served while callers move. The certificate keeps its original name so
+  # nginx goes on serving the existing one until the reissued one arrives.
+  formerWorkerDomain = "chatting-worker.int.alcachofa.faith";
+  formerHandlerDomain = "chatting-handler.int.alcachofa.faith";
+  formerBbmbDomain = "chatting-bbmb.int.alcachofa.faith";
+  formerPlatformDomain = "chatting.int.alcachofa.faith";
+  certHost = formerWorkerDomain;
   hooksDomain = "hooks.alcachofa.faith";
 in
 {
@@ -24,13 +32,17 @@ in
   security.acme = {
     acceptTerms = true;
     defaults.email = "edsalkeld@fastmail.com";
-    certs.${workerDomain} = {
+    certs.${certHost} = {
       dnsProvider = "cloudflare";
       environmentFile = config.sops.templates."acme-cloudflare.env".path;
       extraDomainNames = [
+        workerDomain
         handlerDomain
+        formerHandlerDomain
         bbmbDomain
+        formerBbmbDomain
         platformDomain
+        formerPlatformDomain
         hostDomain
         hooksDomain
       ];
@@ -48,7 +60,7 @@ in
     virtualHosts = {
       ${hooksDomain} = {
         forceSSL = true;
-        useACMEHost = workerDomain;
+        useACMEHost = certHost;
         extraConfig = ''
           client_max_body_size 64k;
           client_body_timeout 10s;
@@ -69,15 +81,17 @@ in
         });
       };
       ${workerDomain} = {
+        serverAliases = [ formerWorkerDomain ];
         forceSSL = true;
-        useACMEHost = workerDomain;
+        useACMEHost = certHost;
         locations."/".proxyPass = "http://127.0.0.1:9465";
         locations."= /internal/secret-file".return = "404";
       };
 
       ${handlerDomain} = {
+        serverAliases = [ formerHandlerDomain ];
         forceSSL = true;
-        useACMEHost = workerDomain;
+        useACMEHost = certHost;
         locations."/".proxyPass = "http://127.0.0.1:9464";
         # Capability URLs are only served via the platform, never logged here.
         locations."^~ /secrets/" = {
@@ -93,8 +107,9 @@ in
       # Its write guard compares Origin with Host, which works because
       # recommendedProxySettings passes Host through.
       ${platformDomain} = {
+        serverAliases = [ formerPlatformDomain ];
         forceSSL = true;
-        useACMEHost = workerDomain;
+        useACMEHost = certHost;
         locations."/" = {
           proxyPass = "http://127.0.0.1:9466";
           extraConfig = ''
@@ -120,8 +135,9 @@ in
       # Metrics only, no UI. It exists so Prometheus has an HTTPS target and
       # the broker's own port can stay off the network entirely.
       ${bbmbDomain} = {
+        serverAliases = [ formerBbmbDomain ];
         forceSSL = true;
-        useACMEHost = workerDomain;
+        useACMEHost = certHost;
         locations."/".proxyPass = "http://127.0.0.1:9877";
       };
     };
@@ -132,7 +148,7 @@ in
   alcachofa.holdingPage = {
     enable = true;
     domains = [ hostDomain ];
-    useACMEHost = workerDomain;
+    useACMEHost = certHost;
     image = ./bird.jpg;
     plate = "Magpie, Pica caudata";
     alt = "A magpie on open ground before a tuft of dry grass, black and white with a long iridescent tail.";
