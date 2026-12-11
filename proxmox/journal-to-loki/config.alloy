@@ -18,5 +18,5 @@ loki.source.journal "journal" {
 }
 
 loki.write "default" {
-  endpoint { url = "https://loki.int.alcachofa.faith/loki/api/v1/push" }
+  endpoint { url = "https://loki.alcachofa.faith/loki/api/v1/push" }
 }

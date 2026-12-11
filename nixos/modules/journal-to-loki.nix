@@ -9,7 +9,7 @@ in
 
     endpoint = lib.mkOption {
       type = lib.types.str;
-      default = "https://loki.int.alcachofa.faith/loki/api/v1/push";
+      default = "https://loki.alcachofa.faith/loki/api/v1/push";
       description = "Loki push endpoint for journal entries.";
     };
   };
