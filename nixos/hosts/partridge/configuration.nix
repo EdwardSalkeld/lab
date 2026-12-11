@@ -81,13 +81,15 @@
     package = pkgs.postgresql_18;
   };
 
-  # postgresql-setup creates the databases and roles the app modules declare.
   # A switch normally stops a changed unit and starts it again afterwards, and
-  # for this unit that gap is unsafe: the stop waits for its dependents, and if
-  # a timer starts a job that requires it meanwhile (network-arrivals runs
-  # every minute), systemd cancels the stop. The unit then stays active, the
-  # later start does nothing, and the new databases and roles are never
-  # created. A restart is a single job that cannot be cancelled that way.
+  # for these two that gap is unsafe: the stop waits for their dependents, and
+  # if a timer starts a job that needs them meanwhile (network-arrivals runs
+  # every minute), systemd cancels the stop. The unit then stays active and the
+  # later start does nothing, so a PostgreSQL change is not applied, or the
+  # databases and roles the app modules declare are never created. A restart is
+  # a single job that cannot be cancelled that way. The restart-in-one-job
+  # flake check finds other units in the same position.
+  systemd.services.postgresql.stopIfChanged = false;
   systemd.services.postgresql-setup.stopIfChanged = false;
 
   services.prometheus.exporters.postgres = {
