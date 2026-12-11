@@ -52,6 +52,9 @@ in
       loki.write "default" {
         endpoint {
           url = "${cfg.endpoint}"
+          // Retry without limit: when Loki is unreachable the journal reader
+          // waits and catches up, where the default drops batches after ten tries.
+          max_backoff_retries = 0
         }
       }
     '';

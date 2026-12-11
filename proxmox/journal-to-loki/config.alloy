@@ -18,5 +18,10 @@ loki.source.journal "journal" {
 }
 
 loki.write "default" {
-  endpoint { url = "https://loki.alcachofa.faith/loki/api/v1/push" }
+  endpoint {
+    url = "https://loki.alcachofa.faith/loki/api/v1/push"
+    // Retry without limit: when Loki is unreachable the journal reader
+    // waits and catches up, where the default drops batches after ten tries.
+    max_backoff_retries = 0
+  }
 }
