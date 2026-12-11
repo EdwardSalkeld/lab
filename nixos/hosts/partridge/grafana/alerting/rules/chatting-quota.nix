@@ -119,15 +119,6 @@ in
         description = "Codex ordinary usage is blocked. Chatting retains incoming work and resumes when quota is available. Check worker quota metrics and the inbox.";
       })
       (mkAlert {
-        uid = "chatting-codex-quota-interrupted";
-        title = "Chatting quota interrupted work needs review";
-        expr = "chatting_codex_quota_interrupted_tasks";
-        threshold = 0;
-        for = "2m";
-        summary = "Chatting has quota-interrupted work needing review";
-        description = "At least one task may have performed actions before quota ran out. Inspect its activity and external state before explicitly resuming it with app.main_quota.";
-      })
-      (mkAlert {
         uid = "chatting-codex-quota-stale";
         title = "Chatting Codex quota monitoring stale";
         expr = ''(time() - max(chatting_codex_quota_snapshot_timestamp_seconds)) or (301 + 0 * (up{job="chatting-worker"} == 1 unless on() chatting_codex_quota_snapshot_timestamp_seconds))'';
