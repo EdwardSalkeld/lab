@@ -9,7 +9,7 @@ in
 
     endpoint = lib.mkOption {
       type = lib.types.str;
-      default = "https://loki.int.alcachofa.faith/loki/api/v1/push";
+      default = "https://loki.alcachofa.faith/loki/api/v1/push";
       description = "Loki push endpoint for journal entries.";
     };
   };
@@ -52,6 +52,9 @@ in
       loki.write "default" {
         endpoint {
           url = "${cfg.endpoint}"
+          // Retry without limit: when Loki is unreachable the journal reader
+          // waits and catches up, where the default drops batches after ten tries.
+          max_backoff_retries = 0
         }
       }
     '';

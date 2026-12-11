@@ -357,16 +357,16 @@ Loki runs in single-node filesystem mode on port `3100`, backed by a dedicated
 uses the same UID as the old Blink datasource, but now points at local Loki on
 `127.0.0.1:3100`.
 
-Loki is reverse-proxied for internal LAN log shipping at:
+Loki is reverse-proxied for log shipping over the tailnet at:
 
 ```text
-https://loki.int.alcachofa.faith
+https://loki.alcachofa.faith
 ```
 
 Grafana Alloy clients should push logs to:
 
 ```text
-https://loki.int.alcachofa.faith/loki/api/v1/push
+https://loki.alcachofa.faith/loki/api/v1/push
 ```
 
 After Terraform adds the disk, format it once before switching the NixOS config:
