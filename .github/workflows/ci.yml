@@ -201,6 +201,10 @@ jobs:
         run: terraform -chdir=terraform init -backend=false
       - name: terraform validate
         run: terraform -chdir=terraform validate
+      # tfsec cannot parse import blocks and fails the whole scan on them.
+      # They configure nothing it could check.
+      - name: leave the import blocks out of the tfsec scan
+        run: rm terraform/imports.tf
       - name: tfsec
         uses: aquasecurity/tfsec-action@v1.0.3
         with:
