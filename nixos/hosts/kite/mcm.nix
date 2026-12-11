@@ -217,7 +217,9 @@ in
       group = "data";
       mode = "0400";
       content = ''
-        MCM_DATABASE_URL=postgresql+psycopg://wantlist:${config.sops.placeholder."mcm/db_password"}@${cfg.databaseHost}:5432/wantlist?connect_timeout=10
+        MCM_DATABASE_URL=postgresql+psycopg://wantlist:${
+          config.sops.placeholder."mcm/db_password"
+        }@${cfg.databaseHost}:5432/wantlist?connect_timeout=10
         MCM_NAVIDROME_PASSWORD=${config.sops.placeholder."mcm/navidrome_password"}
         MCM_SPOTIFY_CLIENT_ID=${config.sops.placeholder."wantlist/spotify_client_id"}
         MCM_SPOTIFY_CLIENT_SECRET=${config.sops.placeholder."wantlist/spotify_client_secret"}
