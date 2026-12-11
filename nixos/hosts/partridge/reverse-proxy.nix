@@ -2,8 +2,6 @@
 
 let
   cfg = config.alcachofa.partridge.reverseProxy;
-  routes = lib.attrValues cfg.routes;
-  domains = lib.attrNames cfg.routes ++ lib.concatMap (route: route.formerDomains) routes;
 in
 {
   options.alcachofa.partridge.reverseProxy = {
@@ -33,12 +31,6 @@ in
               default = [ ];
               description = "Client CIDRs allowed to use this route; an empty list allows all clients.";
             };
-
-            formerDomains = lib.mkOption {
-              type = lib.types.listOf lib.types.str;
-              default = [ ];
-              description = "Earlier names for this route, still served and kept on the certificate while callers move to the new one.";
-            };
           };
         }
       );
@@ -48,10 +40,9 @@ in
   };
 
   config = lib.mkIf (cfg.routes != { }) {
-    security.acme.certs.${cfg.acmeHost}.extraDomainNames = domains;
+    security.acme.certs.${cfg.acmeHost}.extraDomainNames = lib.attrNames cfg.routes;
 
     services.nginx.virtualHosts = lib.mapAttrs (_domain: route: {
-      serverAliases = route.formerDomains;
       forceSSL = true;
       useACMEHost = cfg.acmeHost;
       locations."/" = {

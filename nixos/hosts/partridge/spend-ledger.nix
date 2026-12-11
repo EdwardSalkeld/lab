@@ -38,7 +38,6 @@ in
 
   alcachofa.partridge.reverseProxy.routes.${domain} = {
     inherit port;
-    formerDomains = [ "spend-ledger.int.alcachofa.faith" ];
     allowedCIDRs = [
       "10.4.0.0/23"
       "100.64.0.0/10"

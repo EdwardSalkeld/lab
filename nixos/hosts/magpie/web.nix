@@ -8,14 +8,7 @@ let
   bbmbDomain = "chatting-bbmb.alcachofa.faith";
   platformDomain = "chatting.alcachofa.faith";
   hostDomain = "magpie.int.alcachofa.faith";
-  # The names the chatting sites had under int.alcachofa.faith. Each is still
-  # served while callers move. The certificate keeps its original name so
-  # nginx goes on serving the existing one until the reissued one arrives.
-  formerWorkerDomain = "chatting-worker.int.alcachofa.faith";
-  formerHandlerDomain = "chatting-handler.int.alcachofa.faith";
-  formerBbmbDomain = "chatting-bbmb.int.alcachofa.faith";
-  formerPlatformDomain = "chatting.int.alcachofa.faith";
-  certHost = formerWorkerDomain;
+  certHost = hostDomain;
   hooksDomain = "hooks.alcachofa.faith";
 in
 {
@@ -38,12 +31,8 @@ in
       extraDomainNames = [
         workerDomain
         handlerDomain
-        formerHandlerDomain
         bbmbDomain
-        formerBbmbDomain
         platformDomain
-        formerPlatformDomain
-        hostDomain
         hooksDomain
       ];
       group = "nginx";
@@ -81,7 +70,6 @@ in
         });
       };
       ${workerDomain} = {
-        serverAliases = [ formerWorkerDomain ];
         forceSSL = true;
         useACMEHost = certHost;
         locations."/".proxyPass = "http://127.0.0.1:9465";
@@ -89,7 +77,6 @@ in
       };
 
       ${handlerDomain} = {
-        serverAliases = [ formerHandlerDomain ];
         forceSSL = true;
         useACMEHost = certHost;
         locations."/".proxyPass = "http://127.0.0.1:9464";
@@ -107,7 +94,6 @@ in
       # Its write guard compares Origin with Host, which works because
       # recommendedProxySettings passes Host through.
       ${platformDomain} = {
-        serverAliases = [ formerPlatformDomain ];
         forceSSL = true;
         useACMEHost = certHost;
         locations."/" = {
@@ -135,7 +121,6 @@ in
       # Metrics only, no UI. It exists so Prometheus has an HTTPS target and
       # the broker's own port can stay off the network entirely.
       ${bbmbDomain} = {
-        serverAliases = [ formerBbmbDomain ];
         forceSSL = true;
         useACMEHost = certHost;
         locations."/".proxyPass = "http://127.0.0.1:9877";

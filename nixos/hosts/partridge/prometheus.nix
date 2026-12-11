@@ -27,10 +27,7 @@ in
     fsType = "ext4";
   };
 
-  alcachofa.partridge.reverseProxy.routes.${prometheusDomain} = {
-    port = prometheusPort;
-    formerDomains = [ "prometheus.int.alcachofa.faith" ];
-  };
+  alcachofa.partridge.reverseProxy.routes.${prometheusDomain}.port = prometheusPort;
   alcachofa.remoteDeploy.postSwitchHttpChecks = [
     "http://127.0.0.1:${toString prometheusPort}/-/ready"
   ];
