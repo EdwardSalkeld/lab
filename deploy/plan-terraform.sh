@@ -47,7 +47,9 @@ plan_file="$PWD/terraform.plan"
 plan_json="$PWD/terraform-plan.json"
 
 set +e
-terraform -chdir=terraform plan -input=false -no-color -refresh=false -out="$plan_file" -detailed-exitcode
+# No state lock: the flock above already keeps this off a running apply, and
+# a cancelled check must not leave a lock in the bucket that blocks the deploy.
+terraform -chdir=terraform plan -input=false -no-color -refresh=false -lock=false -out="$plan_file" -detailed-exitcode
 rc=$?
 set -e
 

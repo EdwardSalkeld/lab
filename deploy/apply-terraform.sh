@@ -3,7 +3,7 @@
 # Applies the lab terraform (Proxmox VMs). State is in an R2 bucket; its
 # endpoint and access key come from /var/lib/deploy/creds/lab.env.
 # Safety: a plan is rejected rather than auto-applied if it would create,
-# delete, or replace a protected VM, or change one in place in a way that
+# delete, replace or forget a protected VM, or change one in place in a way that
 # terraform/vm-update-allowlist does not allow.
 set -euo pipefail
 

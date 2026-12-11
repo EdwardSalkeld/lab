@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Reject Terraform plans that would replace an existing protected VM, or change
-# one in place in a way that terraform/vm-update-allowlist does not allow.
+# Reject Terraform plans that would create, delete, replace or forget a
+# protected VM, or change one in place in a way that terraform/vm-update-allowlist does not allow.
 set -euo pipefail
 
 if [[ $# -lt 1 || $# -gt 2 ]]; then

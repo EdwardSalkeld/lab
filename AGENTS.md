@@ -43,14 +43,9 @@ deploys them like the others.
 
 ## Terraform
 
-Load Proxmox credentials from `terraform/.env` before running Terraform:
-
-```sh
-set -a
-source terraform/.env
-set +a
-terraform -chdir=terraform plan
-```
+Terraform runs only on fourth. To see what a change would do, open a pull
+request and read its `terraform-plan` check; merging to `main` applies it.
+[terraform/README.md](terraform/README.md) covers the state and the plan guard.
 
 ## NixOS
 

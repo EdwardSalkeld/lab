@@ -20,7 +20,7 @@ At the end of a successful run:
 
 Before starting, make sure these are already true:
 
-- Terraform credentials are available in `terraform/.env`
+- Terraform's Proxmox and state credentials are in `lab.env` on fourth
 - GitHub Actions secrets exist:
   - `TS_OAUTH_CLIENT_ID`
   - `TS_OAUTH_SECRET`
@@ -74,13 +74,8 @@ in place, stop and make it a replacement instead.
 
 ### 3. Apply Terraform
 
-```sh
-set -a
-source terraform/.env
-set +a
-terraform -chdir=terraform plan
-terraform -chdir=terraform apply
-```
+Open a pull request with the VM's resources, read the plan in its
+`terraform-plan` check, and merge to apply it on fourth.
 
 Expected outcome:
 

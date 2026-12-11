@@ -18,12 +18,17 @@ are not in this repository; fourth reads them from
 and `AWS_SECRET_ACCESS_KEY`, next to the Proxmox variables.
 
 Terraform runs on fourth: a plan for each pull request that touches this
-directory, and an apply on each merge to `main`. To see what a change would do,
+directory, and an apply on each merge to `main` that touches it. To see what a change would do,
 open a pull request and read its `terraform-plan` check.
 
 [imports.tf](imports.tf) names the Proxmox ID of each VM. If the state is ever
 lost, the next apply rebuilds it from those blocks, so the bucket holds nothing
 that cannot be recovered.
+
+An apply that is killed part-way can leave `lab/terraform.tfstate.tflock` in
+the bucket, and later applies then fail with "Error acquiring the state lock".
+After checking that no Terraform job is running on fourth, delete that object
+in the Cloudflare R2 dashboard and re-run the deploy.
 
 The NixOS installer ISO that `partridge` keeps attached,
 `local:iso/nixos-26.05-minimal-x86_64-linux.iso` on `sol`, is not managed here.
@@ -35,11 +40,11 @@ pattern.
 
 ## Plan Guard
 
-The deploy applies Terraform unattended on every merge to `main`, so
+The deploy applies Terraform unattended when a merge to `main` touches it, so
 `deploy/assert-safe-terraform-plan.sh` checks each plan first, on pull requests
 and before the apply. For the three VMs it refuses:
 
-- any create, delete or replace;
+- any create, delete, replace or forget;
 - any in-place update, unless every changed top-level attribute is either
   `reboot_after_update` or listed for that VM in
   [vm-update-allowlist](vm-update-allowlist).
@@ -99,6 +104,10 @@ succeed. `magpie` now has a real NixOS install running `qemu-guest-agent`
 `partridge` and `kite`; that has not been done yet.
 
 ### Growing Magpie's workspace disk
+
+The plan guard refuses a disk change unless the pull request adds
+`proxmox_virtual_environment_vm.magpie disk` to `vm-update-allowlist`; the
+same goes for the root disk below.
 
 The 15 GiB default increases `scsi1` from 5 GiB by 10 GiB. The filesystem had
 only 164 MiB available on 2026-10-25. Check whether `lab.env` on fourth

@@ -7,17 +7,8 @@ from a local terminal.
 
 ## 1. Create the VM
 
-From this repo, load Terraform credentials and apply the VM config:
-
-```sh
-set -a
-source terraform/.env
-set +a
-terraform -chdir=terraform apply
-```
-
-For a disposable VM such as `magpie`, it is fine to destroy and recreate the VM
-while iterating.
+Add the VM's Terraform resource in a pull request, read the plan in its
+`terraform-plan` check, and merge. The deploy on fourth creates the VM.
 
 ## 2. Start SSH From Proxmox Console
 

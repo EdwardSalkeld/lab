@@ -34,7 +34,7 @@ plan() {
         format_version: \"1.2\",
         resource_changes: [
           {
-            address: \"proxmox_virtual_environment_download_file.nixos_minimal_iso\",
+            address: \"proxmox_virtual_environment_file.unprotected\",
             change: { actions: [\"delete\", \"create\"] }
           },
           {
