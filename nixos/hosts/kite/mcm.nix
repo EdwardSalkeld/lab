@@ -14,9 +14,14 @@ let
       "data.mount"
       "media.mount"
       "network-online.target"
+      # The database is reached over the tailnet.
+      "tailscaled.service"
       "var-lib-wantlist.mount"
     ];
-    wants = [ "network-online.target" ];
+    wants = [
+      "network-online.target"
+      "tailscaled.service"
+    ];
     unitConfig.ConditionPathIsMountPoint = [
       "/data"
       "/media"
@@ -97,17 +102,25 @@ in
       type = lib.types.str;
       default = "/media/workspace";
     };
+
+    databaseHost = lib.mkOption {
+      type = lib.types.str;
+      default = "postgres.alcachofa.faith";
+      description = "PostgreSQL host for MCM's database, reached over the tailnet.";
+    };
   };
 
   config = lib.mkIf cfg.enable {
-    sops.secrets."wantlist/database_url" = {
-      sopsFile = ./secrets/wantlist.yaml;
-      key = "database_url";
-      owner = "edward";
-      group = "data";
-      mode = "0400";
-    };
     sops.secrets = {
+      # Must match nixos/hosts/partridge/secrets/mcm-db.yaml, which sets the
+      # role's password on the database host.
+      "mcm/db_password" = {
+        sopsFile = ./secrets/mcm-db.yaml;
+        key = "password";
+        owner = "edward";
+        group = "data";
+        mode = "0400";
+      };
       "mcm/navidrome_password" = {
         sopsFile = ./secrets/mcm-navidrome.yaml;
         key = "password";
@@ -194,11 +207,19 @@ in
       };
     };
     sops.templates."mcm.env" = {
+      # The rendered file's path does not change when its values do.
+      restartUnits = [
+        "mcm-migrate.service"
+        "mcm-api.service"
+        "mcm-worker.service"
+      ];
       owner = "edward";
       group = "data";
       mode = "0400";
       content = ''
-        MCM_DATABASE_URL=${config.sops.placeholder."wantlist/database_url"}
+        MCM_DATABASE_URL=postgresql+psycopg://wantlist:${
+          config.sops.placeholder."mcm/db_password"
+        }@${cfg.databaseHost}:5432/wantlist?connect_timeout=10
         MCM_NAVIDROME_PASSWORD=${config.sops.placeholder."mcm/navidrome_password"}
         MCM_SPOTIFY_CLIENT_ID=${config.sops.placeholder."wantlist/spotify_client_id"}
         MCM_SPOTIFY_CLIENT_SECRET=${config.sops.placeholder."wantlist/spotify_client_secret"}
@@ -224,9 +245,19 @@ in
         "mcm-api.service"
         "mcm-worker.service"
       ];
+      # tailscaled being started does not mean the tailnet route is up yet, and
+      # the API and worker cannot start until this succeeds. Retry for several
+      # minutes, then give up so that a broken migration does not loop forever.
+      startLimitIntervalSec = 600;
+      startLimitBurst = 30;
       serviceConfig = common.serviceConfig // {
         Type = "oneshot";
         RemainAfterExit = true;
+        Restart = "on-failure";
+        # Keeps the unit activating between attempts, so the API and worker
+        # wait for it instead of failing on the first failed attempt.
+        RestartMode = "direct";
+        RestartSec = "5s";
       };
       script = ''
         exec ${mediaCollectionManagerPackages.mcm-migrate}/bin/mcm-migrate upgrade head
