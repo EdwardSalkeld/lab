@@ -252,6 +252,13 @@ a public DNS name that resolves to Partridge's tailnet address, so they need
 Tailscale up and the name published before they can connect. PostgreSQL has
 no TLS of its own; the tailnet encrypts the link.
 
+A service's database and role are declared with 
+and  in its own module, and created by 
+when a deploy changes them. That unit is restarted in one job, not stopped and
+started: with the default, a timer job that needs PostgreSQL can start during
+the gap and cancel the stop, and the new database is then never created. The
+first City List deploy failed that way.
+
 Each remote role is limited in `pg_hba.conf` to its databases and client
 addresses, with `scram-sha-256` passwords:
 
