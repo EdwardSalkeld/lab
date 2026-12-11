@@ -32,6 +32,10 @@
     media-collection-manager = {
       url = "github:brokensbone/media-collection-manager";
     };
+    # city-list is moved by lock-only pull requests that its own repo opens.
+    city-list = {
+      url = "github:brokensbone/city-list";
+    };
     # bbmb is release-pinned; change the ref to move it.
     bbmb = {
       url = "github:EdwardSalkeld/bbmb/v10";
@@ -51,6 +55,7 @@
       chatting,
       spend-ledger,
       media-collection-manager,
+      city-list,
       bbmb,
       ...
     }:
@@ -290,6 +295,7 @@
             linearExportPackage = pkgs.linear-export;
             exerciseTrackerPackage = pkgs.exercise-tracker;
             spendLedgerPackages = spend-ledger.packages.${system};
+            cityListPackages = city-list.packages.${system};
             grafanaPackage = pkgsUnstable.grafana;
           };
         };

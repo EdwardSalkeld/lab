@@ -21,6 +21,7 @@
     ./router-syslog.nix
     ./scheduler-db.nix
     ./spend-ledger.nix
+    ./city-list.nix
     ./vaultwarden.nix
     ./mcm-db.nix
     ./web.nix
