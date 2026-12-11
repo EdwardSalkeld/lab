@@ -219,10 +219,10 @@ sudo mkfs.ext4 -F /dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_drive-scsi4
 ```
 
 The scrape config covers the active lab hosts and their exported metrics.
-Fourth, Magpie and Kite are scraped at their `ts.alcachofa.faith` names and keep
-their `int.alcachofa.faith` names as the `instance` label. Falcon has only a
-`ts` name, and Partridge scrapes itself. Sol, Luna and the router are not on
-the tailnet and are scraped over the LAN.
+Sol, Luna, Fourth, Magpie and Kite are scraped at their `ts.alcachofa.faith`
+names and keep their `int.alcachofa.faith` names as the `instance` label.
+Falcon has only a `ts` name, and Partridge scrapes itself. The router is not
+on the tailnet and is scraped over the LAN.
 
 Example Prometheus scrape config:
 
@@ -243,6 +243,43 @@ curl http://partridge:9100/metrics
 curl http://partridge:9187/metrics
 curl http://partridge:9090/-/ready
 ```
+
+## PostgreSQL Clients
+
+Services on `partridge` reach PostgreSQL through the local socket with peer
+authentication. Clients on other hosts connect to `postgres.alcachofa.faith`,
+a public DNS name that resolves to Partridge's tailnet address, so they need
+Tailscale up and the name published before they can connect. PostgreSQL has
+no TLS of its own; the tailnet encrypts the link.
+
+Each remote role is limited in `pg_hba.conf` to its databases and client
+addresses, with `scram-sha-256` passwords:
+
+| Role | Databases | Client | Admitted from | Module |
+| --- | --- | --- | --- | --- |
+| `wantlist` | `wantlist` | MCM on `kite` | Kite's tailnet address, LAN | `partridge/mcm-db.nix` |
+| `billy_ro` | `scheduler`, `exercise_tracker` | chatting worker on `magpie` | Magpie's tailnet address, LAN | `partridge/postgres-readonly.nix` |
+| `scheduler_writer` | `scheduler` | none at present | tailnet | `partridge/scheduler-db.nix` |
+
+MCM's database URL is built in `nixos/hosts/kite/mcm.nix` from the
+`alcachofa.kite.mcm.databaseHost` option and the role's password. The password
+is held in two sops files that must contain the same value:
+
+```text
+nixos/hosts/partridge/secrets/mcm-db.yaml
+nixos/hosts/kite/secrets/mcm-db.yaml
+```
+
+`mcm-db-setup.service` on Partridge sets the role's password from the first at
+every switch, and Kite renders the second into the MCM services' environment
+file. To rotate it, change Partridge's file and deploy, then change Kite's file
+and deploy. MCM cannot reach its database between the two deploys. A single
+deploy switches Kite before Partridge, so Kite's health checks would fail
+against the old password.
+
+The chatting worker on Magpie gets the host from `OCTOPUS_PG_HOST` in
+`nixos/hosts/magpie/chatting.nix`; its `billy_ro` password is in
+`nixos/hosts/partridge/secrets/postgres-readonly.yaml` on the server side.
 
 ## PostgreSQL Backups
 
