@@ -4,43 +4,64 @@ This Terraform root manages VMs on Proxmox.
 
 Active resources:
 
-- `proxmox_virtual_environment_download_file.nixos_minimal_iso`
 - `proxmox_virtual_environment_vm.partridge`
 - `proxmox_virtual_environment_vm.magpie`
 - `proxmox_virtual_environment_vm.kite`
 
-## Quick Ops
+## State And Running Terraform
 
-Load credentials:
+State is one object, `lab/terraform.tfstate`, in the Cloudflare R2 bucket
+`infrastructure`, reached through Terraform's `s3` backend. A lock object
+beside it stops two runs writing at once. The bucket's endpoint and access key
+are not in this repository; fourth reads them from
+`/var/lib/deploy/creds/lab.env` as `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`
+and `AWS_SECRET_ACCESS_KEY`, next to the Proxmox variables.
 
-```sh
-set -a
-source terraform/.env
-set +a
-```
+Terraform runs on fourth: a plan for each pull request that touches this
+directory, and an apply on each merge to `main` that touches it. To see what a change would do,
+open a pull request and read its `terraform-plan` check.
 
-Check the plan:
+[imports.tf](imports.tf) names the Proxmox ID of each VM. If the state is ever
+lost, the next apply rebuilds it from those blocks, so the bucket holds nothing
+that cannot be recovered.
 
-```sh
-terraform -chdir=terraform plan
-```
+An apply that is killed part-way can leave `lab/terraform.tfstate.tflock` in
+the bucket, and later applies then fail with "Error acquiring the state lock".
+After checking that no Terraform job is running on fourth, delete that object
+in the Cloudflare R2 dashboard and re-run the deploy.
 
-Apply the current stage:
-
-```sh
-terraform -chdir=terraform apply
-```
-
-Show VM outputs:
-
-```sh
-terraform -chdir=terraform output
-```
+The NixOS installer ISO that `partridge` keeps attached,
+`local:iso/nixos-26.05-minimal-x86_64-linux.iso` on `sol`, is not managed here.
 
 There is no standing disposable Debian cloud-image VM on `main`. When the next
 remote-only bootstrap exercise starts, add its Terraform resources in a branch
 and use [../docs/wren-playbook.md](../docs/wren-playbook.md) as the reference
 pattern.
+
+## Plan Guard
+
+The deploy applies Terraform unattended when a merge to `main` touches it, so
+`deploy/assert-safe-terraform-plan.sh` checks each plan first, on pull requests
+and before the apply. For the three VMs it refuses:
+
+- any create, delete, replace or forget;
+- any in-place update, unless every changed top-level attribute is either
+  `reboot_after_update` or listed for that VM in
+  [vm-update-allowlist](vm-update-allowlist).
+
+`reboot_after_update` is always allowed because it only tells the provider how
+to apply later changes and sends nothing to Proxmox. Everything else is refused
+by default because a VM attached to the wrong resource address, for example by
+an import with the wrong ID, shows up as an in-place update that would rename
+or resize it.
+
+To change a VM in place, add a line such as
+`proxmox_virtual_environment_vm.magpie memory` to the allowlist in the same pull
+request, check in the pull request's plan that the change is the intended one,
+and remove the line once it has been applied. A refused plan names the
+attributes that need allowing.
+
+`scripts/check-terraform-plan-guard.sh` tests the guard and runs in CI.
 
 ## Repo-Managed VM
 
@@ -55,6 +76,8 @@ pattern.
 - Network bridge: `vmbr0`
 
 `partridge` is managed by the root Nix flake as `.#partridge`.
+`reboot_after_update = false` keeps an in-place Terraform change from
+rebooting it, since it runs the database, git hosting and the password vault.
 
 ## Chatting Host
 
@@ -82,9 +105,13 @@ succeed. `magpie` now has a real NixOS install running `qemu-guest-agent`
 
 ### Growing Magpie's workspace disk
 
+The plan guard refuses a disk change unless the pull request adds
+`proxmox_virtual_environment_vm.magpie disk` to `vm-update-allowlist`; the
+same goes for the root disk below.
+
 The 15 GiB default increases `scsi1` from 5 GiB by 10 GiB. The filesystem had
-only 164 MiB available on 2026-10-25. Check whether the `alcachofa/house`
-workspace overrides `magpie_workspace_disk_size`, and review the Terraform
+only 164 MiB available on 2026-10-25. Check whether `lab.env` on fourth
+overrides `magpie_workspace_disk_size`, and review the Terraform
 plan for an in-place disk expansion. Sol's 141.23 GiB thin pool was 49.02%
 used on that date (about 72 GiB physically free); recheck before applying.
 
@@ -110,7 +137,7 @@ chatting handler and worker remain active after resizing.
 ### Growing Magpie's root disk
 
 The 36 GiB default increases the existing 24 GiB disk by 12 GiB. Check that
-the `alcachofa/house` workspace does not override `magpie_root_disk_size`,
+`lab.env` on fourth does not override `magpie_root_disk_size`,
 and review the Terraform plan for an in-place `scsi0` size change before
 applying it. Sol's `local-lvm` thin pool had approximately 86 GiB physically
 free when checked on 2026-10-13; check current capacity before applying.
@@ -177,7 +204,7 @@ set for any plan or apply that touches `kite`. The VM shape is:
 The guest config is exposed as `.#kite`. Its external multi-TB media disks
 (`scsi4`, `scsi5`) and the USB DAC are attached on luna by hand, because
 Proxmox allows raw host devices only for `root@pam`, not Terraform's API token.
-`ignore_changes = [disk]` keeps plans from detaching them, and
+`ignore_changes = [disk, usb]` keeps plans from detaching them, and
 `prevent_destroy` guards the VM. [../docs/luna-proxmox-plan.md](../docs/luna-proxmox-plan.md)
 records how luna and kite were set up.
 

@@ -1,12 +1,23 @@
 terraform {
-  cloud {
+  required_version = ">= 1.11"
 
-    organization = "alcachofa"
+  # State lives in a Cloudflare R2 bucket. The endpoint and the access key
+  # come from the environment: AWS_ENDPOINT_URL_S3, AWS_ACCESS_KEY_ID and
+  # AWS_SECRET_ACCESS_KEY.
+  backend "s3" {
+    bucket       = "infrastructure"
+    key          = "lab/terraform.tfstate"
+    region       = "auto"
+    use_lockfile = true
 
-    workspaces {
-      name = "house"
-    }
+    use_path_style              = true
+    skip_credentials_validation = true
+    skip_metadata_api_check     = true
+    skip_region_validation      = true
+    skip_requesting_account_id  = true
+    skip_s3_checksum            = true
   }
+
   required_providers {
     proxmox = {
       source  = "bpg/proxmox"

@@ -4,7 +4,9 @@
 # PR ref into a temporary worktree and plans from that checked-out source.
 set -euo pipefail
 
-: "${TF_TOKEN_app_terraform_io:?TFC token missing - set it in creds/lab.env}"
+for name in AWS_ENDPOINT_URL_S3 AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
+  : "${!name:?$name missing - the state bucket needs it in creds/lab.env}"
+done
 
 read -r job pr_number head_sha _ <<<"${SSH_ORIGINAL_COMMAND:-}"
 
@@ -45,7 +47,9 @@ plan_file="$PWD/terraform.plan"
 plan_json="$PWD/terraform-plan.json"
 
 set +e
-terraform -chdir=terraform plan -input=false -no-color -refresh=false -out="$plan_file" -detailed-exitcode
+# No state lock: the flock above already keeps this off a running apply, and
+# a cancelled check must not leave a lock in the bucket that blocks the deploy.
+terraform -chdir=terraform plan -input=false -no-color -refresh=false -lock=false -out="$plan_file" -detailed-exitcode
 rc=$?
 set -e
 

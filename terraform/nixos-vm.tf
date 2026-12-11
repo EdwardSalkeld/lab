@@ -1,15 +1,3 @@
-resource "proxmox_virtual_environment_download_file" "nixos_minimal_iso" {
-  content_type = "iso"
-  datastore_id = var.proxmox_iso_datastore_id
-  node_name    = var.proxmox_node_name
-
-  url       = "https://channels.nixos.org/nixos-26.05/latest-nixos-minimal-x86_64-linux.iso"
-  file_name = "nixos-26.05-minimal-x86_64-linux.iso"
-
-  overwrite_unmanaged = true
-  upload_timeout      = 1800
-}
-
 resource "proxmox_virtual_environment_vm" "partridge" {
   name        = var.partridge_vm_name
   description = "First repo-managed NixOS VM."
@@ -20,7 +8,10 @@ resource "proxmox_virtual_environment_vm" "partridge" {
   scsi_hardware = "virtio-scsi-single"
   boot_order    = ["scsi0"]
   on_boot       = true
-  started       = true
+  # An in-place change must not reboot the host that runs the database, git
+  # hosting and the password vault.
+  reboot_after_update = false
+  started             = true
 
   agent {
     enabled = true
@@ -98,7 +89,7 @@ resource "proxmox_virtual_environment_vm" "partridge" {
   }
 
   cdrom {
-    file_id   = proxmox_virtual_environment_download_file.nixos_minimal_iso.id
+    file_id   = "local:iso/nixos-26.05-minimal-x86_64-linux.iso"
     interface = "ide2"
   }
 
@@ -109,7 +100,8 @@ resource "proxmox_virtual_environment_vm" "partridge" {
   # Stateful host (postgres, prometheus, loki, vaultwarden, forgejo). Block any
   # destroy/replace so auto-apply can never recreate it; a real teardown is two
   # passes — remove this, then destroy. In-place changes like disk grows are
-  # unaffected.
+  # unaffected by this, but the plan guard refuses them unless
+  # vm-update-allowlist names the attribute.
   lifecycle {
     prevent_destroy = true
   }

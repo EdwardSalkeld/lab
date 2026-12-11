@@ -96,7 +96,10 @@ resource "proxmox_virtual_environment_vm" "kite" {
     #
     # The provider treats otherwise unmodelled disks as removable, so retain
     # this guard to prevent plans from detaching the two external disks.
-    ignore_changes = [disk]
+    #
+    # The USB DAC is also attached by hand (see the usb example above), and a
+    # plan would otherwise remove it.
+    ignore_changes = [disk, usb]
 
     precondition {
       condition     = var.LUNA_PROXMOXENDPOINT != null && var.LUNA_PROXMOXTOKEN != null

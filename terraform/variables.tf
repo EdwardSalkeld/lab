@@ -43,12 +43,6 @@ variable "proxmox_node_name" {
   default     = "sol"
 }
 
-variable "proxmox_iso_datastore_id" {
-  description = "Proxmox datastore for ISO images"
-  type        = string
-  default     = "local"
-}
-
 variable "proxmox_vm_datastore_id" {
   description = "Proxmox datastore for VM disks"
   type        = string

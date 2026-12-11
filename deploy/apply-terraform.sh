@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # Run on the orchestrator (fourth) by /opt/deploy/run.sh.
-# Applies the lab terraform (Proxmox VMs) against the Terraform Cloud backend.
-# Auth: TF_TOKEN_app_terraform_io comes from /var/lib/deploy/creds/lab.env.
-# Safety: protected VMs are rejected if a plan would create, delete, or replace
-# them, rather than auto-applying a potentially destructive plan.
+# Applies the lab terraform (Proxmox VMs). State is in an R2 bucket; its
+# endpoint and access key come from /var/lib/deploy/creds/lab.env.
+# Safety: a plan is rejected rather than auto-applied if it would create,
+# delete, replace or forget a protected VM, or change one in place in a way that
+# terraform/vm-update-allowlist does not allow.
 set -euo pipefail
 
-: "${TF_TOKEN_app_terraform_io:?TFC token missing — set it in creds/lab.env}"
+for name in AWS_ENDPOINT_URL_S3 AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
+  : "${!name:?$name missing - the state bucket needs it in creds/lab.env}"
+done
 
 exec 8>"../lab-terraform.lock"
 flock -w 1800 8
