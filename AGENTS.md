@@ -29,8 +29,9 @@ Machines this repo does not configure:
   Tailscale; it runs the `deploy/` scripts, Terraform plans and applies, and
   pulls Kite's local backup copy.
 
-Terraform state is in the Terraform Cloud workspace `alcachofa/house`, and the
-active root is `terraform/`. New Proxmox VMs start blank with the NixOS minimal
+Terraform state is in a Cloudflare R2 bucket (see
+[terraform/README.md](terraform/README.md)), and the active root is
+`terraform/`. New Proxmox VMs start blank with the NixOS minimal
 ISO attached and are installed with
 [nixos/install-vm-runbook.md](nixos/install-vm-runbook.md); after that CI
 deploys them like the others.

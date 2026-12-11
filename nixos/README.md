@@ -163,7 +163,7 @@ On pull requests that touch Terraform, CI uses the same route to ask fourth to
 run `plan-terraform <pr-number> <head-sha>`. Fourth fetches that PR ref into a
 temporary directory, sources `/var/lib/deploy/creds/lab.env` through the deploy
 dispatcher, and runs `terraform plan` locally against the private Proxmox APIs
-while keeping Terraform state in Terraform Cloud.
+with Terraform state held in a Cloudflare R2 bucket.
 
 Terraform plans and applies take a shared lock on fourth so a PR plan cannot run
 through the local Terraform checkout at the same time as a main-branch apply.

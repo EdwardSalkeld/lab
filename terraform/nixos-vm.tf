@@ -1,15 +1,3 @@
-resource "proxmox_virtual_environment_download_file" "nixos_minimal_iso" {
-  content_type = "iso"
-  datastore_id = var.proxmox_iso_datastore_id
-  node_name    = var.proxmox_node_name
-
-  url       = "https://channels.nixos.org/nixos-26.05/latest-nixos-minimal-x86_64-linux.iso"
-  file_name = "nixos-26.05-minimal-x86_64-linux.iso"
-
-  overwrite_unmanaged = true
-  upload_timeout      = 1800
-}
-
 resource "proxmox_virtual_environment_vm" "partridge" {
   name        = var.partridge_vm_name
   description = "First repo-managed NixOS VM."
@@ -101,7 +89,7 @@ resource "proxmox_virtual_environment_vm" "partridge" {
   }
 
   cdrom {
-    file_id   = proxmox_virtual_environment_download_file.nixos_minimal_iso.id
+    file_id   = "local:iso/nixos-26.05-minimal-x86_64-linux.iso"
     interface = "ide2"
   }
 

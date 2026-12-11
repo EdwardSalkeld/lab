@@ -4,38 +4,29 @@ This Terraform root manages VMs on Proxmox.
 
 Active resources:
 
-- `proxmox_virtual_environment_download_file.nixos_minimal_iso`
 - `proxmox_virtual_environment_vm.partridge`
 - `proxmox_virtual_environment_vm.magpie`
 - `proxmox_virtual_environment_vm.kite`
 
-## Quick Ops
+## State And Running Terraform
 
-Load credentials:
+State is one object, `lab/terraform.tfstate`, in the Cloudflare R2 bucket
+`infrastructure`, reached through Terraform's `s3` backend. A lock object
+beside it stops two runs writing at once. The bucket's endpoint and access key
+are not in this repository; fourth reads them from
+`/var/lib/deploy/creds/lab.env` as `AWS_ENDPOINT_URL_S3`, `AWS_ACCESS_KEY_ID`
+and `AWS_SECRET_ACCESS_KEY`, next to the Proxmox variables.
 
-```sh
-set -a
-source terraform/.env
-set +a
-```
+Terraform runs on fourth: a plan for each pull request that touches this
+directory, and an apply on each merge to `main`. To see what a change would do,
+open a pull request and read its `terraform-plan` check.
 
-Check the plan:
+[imports.tf](imports.tf) names the Proxmox ID of each VM. If the state is ever
+lost, the next apply rebuilds it from those blocks, so the bucket holds nothing
+that cannot be recovered.
 
-```sh
-terraform -chdir=terraform plan
-```
-
-Apply the current stage:
-
-```sh
-terraform -chdir=terraform apply
-```
-
-Show VM outputs:
-
-```sh
-terraform -chdir=terraform output
-```
+The NixOS installer ISO that `partridge` keeps attached,
+`local:iso/nixos-26.05-minimal-x86_64-linux.iso` on `sol`, is not managed here.
 
 There is no standing disposable Debian cloud-image VM on `main`. When the next
 remote-only bootstrap exercise starts, add its Terraform resources in a branch
@@ -110,8 +101,8 @@ succeed. `magpie` now has a real NixOS install running `qemu-guest-agent`
 ### Growing Magpie's workspace disk
 
 The 15 GiB default increases `scsi1` from 5 GiB by 10 GiB. The filesystem had
-only 164 MiB available on 2026-10-25. Check whether the `alcachofa/house`
-workspace overrides `magpie_workspace_disk_size`, and review the Terraform
+only 164 MiB available on 2026-10-25. Check whether `lab.env` on fourth
+overrides `magpie_workspace_disk_size`, and review the Terraform
 plan for an in-place disk expansion. Sol's 141.23 GiB thin pool was 49.02%
 used on that date (about 72 GiB physically free); recheck before applying.
 
@@ -137,7 +128,7 @@ chatting handler and worker remain active after resizing.
 ### Growing Magpie's root disk
 
 The 36 GiB default increases the existing 24 GiB disk by 12 GiB. Check that
-the `alcachofa/house` workspace does not override `magpie_root_disk_size`,
+`lab.env` on fourth does not override `magpie_root_disk_size`,
 and review the Terraform plan for an in-place `scsi0` size change before
 applying it. Sol's `local-lvm` thin pool had approximately 86 GiB physically
 free when checked on 2026-10-13; check current capacity before applying.

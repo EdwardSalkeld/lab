@@ -4,7 +4,9 @@
 # PR ref into a temporary worktree and plans from that checked-out source.
 set -euo pipefail
 
-: "${TF_TOKEN_app_terraform_io:?TFC token missing - set it in creds/lab.env}"
+for name in AWS_ENDPOINT_URL_S3 AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
+  : "${!name:?$name missing - the state bucket needs it in creds/lab.env}"
+done
 
 read -r job pr_number head_sha _ <<<"${SSH_ORIGINAL_COMMAND:-}"
 
