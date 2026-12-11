@@ -8,9 +8,7 @@ existing PostgreSQL backup job.
 
 The name is a public alias of `partridge.ts.alcachofa.faith`, managed outside
 this repository, so it resolves to Partridge's tailnet address. The proxy adds
-the name to Partridge's DNS-validated ACME certificate. The earlier name,
-`spend-ledger.int.alcachofa.faith`, is still served while callers move, and
-is the one a LAN client that is not on the tailnet has to use.
+the name to Partridge's DNS-validated ACME certificate.
 
 On first start a root-only environment file is generated on Partridge. The UI
 username is `edward`; an administrator can retrieve the password over a secure

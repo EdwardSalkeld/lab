@@ -26,10 +26,7 @@ in
     '';
   };
 
-  alcachofa.partridge.reverseProxy.routes.${domain} = {
-    inherit port;
-    formerDomains = [ "exercise-tracker.int.alcachofa.faith" ];
-  };
+  alcachofa.partridge.reverseProxy.routes.${domain}.port = port;
 
   users.groups.${group} = { };
   users.users.${user} = {

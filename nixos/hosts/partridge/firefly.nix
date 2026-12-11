@@ -2,8 +2,6 @@
 
 let
   domain = "firefly.alcachofa.faith";
-  # Still served while callers move to the name above.
-  formerDomain = "firefly.int.alcachofa.faith";
   dataDir = "/var/lib/firefly-iii";
   appKey = "${dataDir}/app-key";
   fireflyLocales = pkgs.glibcLocales.override {
@@ -104,12 +102,8 @@ in
     ];
   };
 
-  security.acme.certs."partridge.int.alcachofa.faith".extraDomainNames = [
-    domain
-    formerDomain
-  ];
+  security.acme.certs."partridge.int.alcachofa.faith".extraDomainNames = [ domain ];
   services.nginx.virtualHosts.${domain} = {
-    serverAliases = [ formerDomain ];
     forceSSL = true;
     useACMEHost = "partridge.int.alcachofa.faith";
     extraConfig = ''
