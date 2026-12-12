@@ -27,7 +27,7 @@
     # the tag and run `nix flake update chatting` to move it. Its nixpkgs is
     # deliberately not made to follow ours, so the packages built here are the
     # ones Chatting's CI built and tested for that release.
-    chatting.url = "github:EdwardSalkeld/chatting/v0.1.876";
+    chatting.url = "github:EdwardSalkeld/chatting/v0.1.884";
     spend-ledger.url = "github:EdwardSalkeld/spend-ledger/d98c3fe3eed8bffd2afcd0082a0711ad71c13b0f";
     media-collection-manager = {
       url = "github:brokensbone/media-collection-manager";
