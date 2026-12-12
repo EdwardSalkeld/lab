@@ -191,6 +191,12 @@
                 touch "$out"
               '';
 
+          restart-in-one-job = import ./nixos/checks/restart-in-one-job.nix {
+            inherit (pkgs) lib;
+            inherit pkgs;
+            inherit (self) nixosConfigurations;
+          };
+
           nix-shellcheck = import ./nixos/checks/shellcheck.nix {
             inherit (pkgs) lib;
             inherit pkgs;
