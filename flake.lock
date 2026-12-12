@@ -41,11 +41,11 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1797072213,
-        "narHash": "sha256-iiRlm0dwnQnpgg6OYP8oxvMXatliRr0CBSXC/izsNB0=",
+        "lastModified": 1797074177,
+        "narHash": "sha256-E+I5EUxNtqWPPqXnHbyqaPdYHddfIt/DovBXS0AqJQA=",
         "owner": "brokensbone",
         "repo": "city-list",
-        "rev": "b7e934203ef91978dcb8526e97cf3ce59f7d17db",
+        "rev": "06016c9adba0da3dedad68ec97446ec68868d65f",
         "type": "github"
       },
       "original": {
