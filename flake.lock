@@ -91,11 +91,11 @@
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1795986037,
-        "narHash": "sha256-Fv/emEyC6IoboyMTgPddaGkRq3y5lgq49Q7dBiYnCwE=",
+        "lastModified": 1797238982,
+        "narHash": "sha256-Ew0mNdjtBi7a+6IhC3ijGlwMIcIzV0TsUeBFW5VbygY=",
         "owner": "brokensbone",
         "repo": "media-collection-manager",
-        "rev": "e15cb143597157f154c607f2dfdbac4c6840b46a",
+        "rev": "f3c3c2c3ea33cbce87ead7742093409093d087b0",
         "type": "github"
       },
       "original": {
