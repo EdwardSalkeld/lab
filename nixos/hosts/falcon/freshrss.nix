@@ -1,9 +1,25 @@
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   domain = "freshrss-docker.falcon.alcachofa.faith";
   dataDir = "/var/lib/freshrss";
   backupDir = "/var/backups/freshrss";
+  backupReader = "freshrss-backup";
+  backupKeys = import ../../freshrss-backup-keys.nix;
+  backupPullReady = backupKeys.kitePullKey != null && backupKeys.kiteTailnetAddresses != [ ];
+  backupReaderCommand = "${pkgs.rrsync}/bin/rrsync -ro ${backupDir}";
+  # The key is accepted from Kite's tailnet addresses only, and can only serve
+  # the backup directory read-only to rsync.
+  backupReaderKeyOptions = builtins.concatStringsSep "," [
+    ''command="${backupReaderCommand}"''
+    "restrict"
+    ''from="${builtins.concatStringsSep "," backupKeys.kiteTailnetAddresses}"''
+  ];
   # Stable nixpkgs still has 1.29.1. Keep Falcon on the security release
   # until the channel catches up, using the existing native PHP packaging.
   freshrss = pkgs.freshrss.overrideAttrs (_old: rec {
@@ -33,11 +49,48 @@ in
     mode = "0770";
   };
 
+  # Setgid, so that what the backup job writes here belongs to the reader's
+  # group without the job naming it.
   systemd.tmpfiles.settings."10-freshrss"."${backupDir}".d = {
     user = "freshrss";
-    group = "freshrss";
-    mode = "0750";
+    group = backupReader;
+    mode = "2750";
   };
+
+  # Archives written before the directory was setgid.
+  systemd.tmpfiles.settings."10-freshrss"."${backupDir}/state-*.tar.gz".z = {
+    group = backupReader;
+    mode = "0640";
+  };
+
+  # Kite pulls the backups through this account (see kite's
+  # freshrss-backup-pull.nix). It owns nothing and can open only the backup
+  # directory; the live state stays closed to it.
+  users.groups.${backupReader} = { };
+  users.users.${backupReader} = {
+    isSystemUser = true;
+    group = backupReader;
+    # sshd runs the forced command through the account's shell.
+    useDefaultShell = true;
+    openssh.authorizedKeys.keys = lib.optionals backupPullReady [
+      "${backupReaderKeyOptions} ${backupKeys.kitePullKey}"
+    ];
+  };
+  # The account is held to the same command whatever key it is given. Last,
+  # because a Match block takes every line after it.
+  services.openssh.extraConfig = lib.mkAfter ''
+    Match User ${backupReader}
+      AllowTcpForwarding no
+      PermitTTY no
+      ForceCommand ${backupReaderCommand}
+  '';
+  # Membership lets the backup job keep the setgid bit when it sets the mode
+  # of the directories it creates there.
+  users.users.freshrss.extraGroups = [ backupReader ];
+
+  warnings = lib.optionals (!backupPullReady) [
+    "nixos/freshrss-backup-keys.nix is incomplete: FreshRSS backups stay on Falcon."
+  ];
 
   security.acme = {
     acceptTerms = true;
@@ -146,7 +199,9 @@ in
   # excluded in favour of the consistent export made immediately beforehand.
   #
   # A restore therefore needs the matching SQLite export and state archive.
-  # Both remain on local disk until off-host retention is decided.
+  # The job leaves both in the backup directory, the only one the reader
+  # account can open. Kite pulls them from there into /data/full, which its
+  # restic job sends off-site.
   systemd.services.freshrss-sqlite-backup = {
     description = "FreshRSS SQLite backup";
     after = [ "network-online.target" ];
@@ -170,6 +225,33 @@ in
       ${freshrss}/cli/export-sqlite-auto.php
       ${pkgs.findutils}/bin/find ${dataDir}/users -path '*/sqlite-backups/*.sqlite' \
         -type f -exec ${pkgs.coreutils}/bin/chmod 0600 {} +
+
+      # Publish a copy of each user's newest export. Only two are kept here:
+      # FreshRSS retains its own eight, and the puller keeps its own history.
+      for exports in ${dataDir}/users/*/sqlite-backups; do
+        [ -d "$exports" ] || continue
+        newest=$(${pkgs.findutils}/bin/find "$exports" -maxdepth 1 -type f \
+          -name '*.sqlite' -printf '%T@ %p\n' \
+          | ${pkgs.coreutils}/bin/sort -n \
+          | ${pkgs.coreutils}/bin/tail -n 1 \
+          | ${pkgs.coreutils}/bin/cut -d' ' -f2-)
+        [ -n "$newest" ] || continue
+        user=$(${pkgs.coreutils}/bin/basename "$(${pkgs.coreutils}/bin/dirname "$exports")")
+        published=${backupDir}/sqlite/$user
+        name=$(${pkgs.coreutils}/bin/basename "$newest")
+        ${pkgs.coreutils}/bin/mkdir -p "$published"
+        ${pkgs.coreutils}/bin/chmod 2750 ${backupDir}/sqlite "$published"
+        ${pkgs.findutils}/bin/find "$published" -maxdepth 1 -type f -name '.*.tmp' -delete
+        ${pkgs.coreutils}/bin/cp --preserve=timestamps "$newest" "$published/.$name.tmp"
+        ${pkgs.coreutils}/bin/chmod 0640 "$published/.$name.tmp"
+        ${pkgs.coreutils}/bin/mv "$published/.$name.tmp" "$published/$name"
+        ${pkgs.findutils}/bin/find "$published" -maxdepth 1 -type f \
+          -name '*.sqlite' -printf '%T@ %p\n' \
+          | ${pkgs.coreutils}/bin/sort -nr \
+          | ${pkgs.coreutils}/bin/tail -n +3 \
+          | ${pkgs.coreutils}/bin/cut -d' ' -f2- \
+          | ${pkgs.findutils}/bin/xargs --no-run-if-empty ${pkgs.coreutils}/bin/rm -f
+      done
 
       timestamp=$(${pkgs.coreutils}/bin/date --utc +%Y%m%dT%H%M%SZ)
       temporary_archive=${backupDir}/.state-$timestamp.tar.gz.tmp
@@ -202,7 +284,7 @@ in
         # Discard and retry a changed metadata file, never publish a partial tar.
         ${pkgs.coreutils}/bin/sleep "$attempt"
       done
-      ${pkgs.coreutils}/bin/chmod 0600 "$temporary_archive"
+      ${pkgs.coreutils}/bin/chmod 0640 "$temporary_archive"
       ${pkgs.coreutils}/bin/mv "$temporary_archive" "$archive"
       ${pkgs.findutils}/bin/find ${backupDir} -maxdepth 1 -type f \
         -name 'state-*.tar.gz' -printf '%T@ %p\n' \

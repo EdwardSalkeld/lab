@@ -7,6 +7,7 @@
     ./photoview.nix
     ./mcm.nix
     ./backups.nix
+    ./freshrss-backup-pull.nix
     ./music-integrity.nix
   ];
 
@@ -57,6 +58,9 @@
 
   # Own the off-site archive; Fourth still pulls the local recovery copy.
   alcachofa.kite.backups.enable = true;
+
+  # Falcon's FreshRSS backups ride along in /data/full.
+  alcachofa.kite.freshrssBackupPull.enable = true;
 
   systemd.tmpfiles.rules = [
     "d /var/lib/jellyfin/cache 0750 jellyfin jellyfin -"
