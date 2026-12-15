@@ -23,6 +23,7 @@ let
     nix=/run/current-system/sw/bin/nix
     nix_store=/run/current-system/sw/bin/nix-store
     systemctl=/run/current-system/sw/bin/systemctl
+    systemd_cat=/run/current-system/sw/bin/systemd-cat
     healthchecks=(${postSwitchHealthchecks})
     http_checks=(${postSwitchHttpChecks})
 
@@ -41,16 +42,63 @@ let
       exit 2
     fi
 
+    http_ok() {
+      ${pkgs.curl}/bin/curl --fail --silent --show-error --max-time 10 \
+        --output /dev/null "$1"
+    }
+    failing_url=
     units_healthy() {
       local unit url
+      failing_url=
       for unit in "''${healthchecks[@]}"; do
         "$systemctl" is-active --quiet "$unit" || return 1
       done
       for url in "''${http_checks[@]}"; do
-        ${pkgs.curl}/bin/curl --fail --silent --show-error --max-time 10 \
-          --output /dev/null "$url" || return 1
+        if ! http_ok "$url"; then
+          failing_url="$url"
+          return 1
+        fi
       done
       return 0
+    }
+    # This output reaches a public CI log. It names only the checks this host
+    # declares: unit status and unit listings carry journal lines and instance
+    # names, which can hold addresses and login details.
+    report_units() {
+      local unit state
+      for unit in "''${healthchecks[@]}"; do
+        "$systemctl" is-active --quiet "$unit" && continue
+        state="$("$systemctl" show --property=ActiveState --property=SubState \
+          --property=Result "$unit")"
+        echo "unit $unit: ''${state//$'\n'/ }" >&2
+      done
+    }
+    report_failures() {
+      local url failed
+      report_units
+      for url in "''${http_checks[@]}"; do
+        http_ok "$url" 2>/dev/null || echo "http check failing: $url" >&2
+      done
+      failed="$("$systemctl" show --property=NFailedUnits --value)"
+      echo "units in failed state on ${host}: $failed" >&2
+    }
+    switch_logged=0
+    journal_pointer() {
+      local where='journalctl -u <unit>'
+      [[ "$switch_logged" == 0 ]] || where="journalctl -t lab-switch; $where"
+      echo "detail is in the journal on ${host} and in Loki: $where" >&2
+    }
+    # The switch prints unit status with journal lines when activation fails,
+    # so its output goes to the journal. A journal that cannot take it must
+    # not stop the switch or the rollback.
+    to_journal() {
+      if "$systemd_cat" -t lab-switch true; then
+        switch_logged=1
+        "$systemd_cat" -t lab-switch "$@"
+      else
+        echo 'journal unavailable; discarding switch output' >&2
+        "$@" >/dev/null 2>&1
+      fi
     }
     # Poll rather than check once: Loki's /ready answers 503 for 15s after it
     # starts, and Type=simple services such as Grafana are active before they
@@ -82,7 +130,8 @@ let
         start_units
         if ! wait_healthy; then
           echo "health checks still failing after service recovery on ${host}" >&2
-          "$systemctl" status --no-pager "''${healthchecks[@]}" >&2 || true
+          report_failures
+          journal_pointer
           exit 1
         fi
       }
@@ -135,6 +184,7 @@ let
     fi
     nix_env="$previous/sw/bin/nix-env"
     systemctl="$previous/sw/bin/systemctl"
+    systemd_cat="$previous/sw/bin/systemd-cat"
     recovered=0
     restore_previous() {
       # Try once even if both switch and health checks fail. This activates an
@@ -143,23 +193,27 @@ let
       recovered=1
       "$nix_env" --profile /nix/var/nix/profiles/system --set "$previous" || \
         echo 'restoring the previous system profile failed' >&2
-      "$previous/bin/switch-to-configuration" switch || \
+      to_journal "$previous/bin/switch-to-configuration" switch || \
         echo 'activating the previous system also failed' >&2
     }
 
     rc=0
-    if ! "$nixos_rebuild" switch --flake "$flake" "''${nix_options[@]}"; then
+    if ! to_journal "$nixos_rebuild" switch --flake "$flake" "''${nix_options[@]}"; then
       echo "nixos-rebuild switch failed; restoring ${host} to $previous" >&2
       rc=1
       restore_previous
     fi
 
     if [ "''${#healthchecks[@]}" -eq 0 ] && [ "''${#http_checks[@]}" -eq 0 ]; then
+      [[ "$rc" == 0 ]] || journal_pointer
       exit "$rc"
     fi
 
     if ! wait_healthy; then
       echo "post-switch health check failed on ${host}; rolling back" >&2
+      # No HTTP probes here: each can take 10s, and the rollback is waiting.
+      report_units
+      [[ -z "$failing_url" ]] || echo "http check failing: $failing_url" >&2
       rc=1
       restore_previous
     fi
@@ -173,10 +227,11 @@ let
       start_units
       if ! wait_healthy; then
         echo "health checks still failing after service recovery on ${host}" >&2
-        "$systemctl" status --no-pager "''${healthchecks[@]}" >&2 || true
+        report_failures
       fi
     fi
 
+    [[ "$rc" == 0 ]] || journal_pointer
     exit "$rc"
   '';
   nixGc = pkgs.writeShellScript "lab-nix-gc" ''
