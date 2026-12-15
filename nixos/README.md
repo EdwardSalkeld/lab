@@ -448,8 +448,9 @@ sudo tailscale up
 
 Partridge is the tailnet's subnet router: it advertises `10.4.0.0/23` so
 tailnet devices away from home can reach the LAN, and it is an exit node. Both
-take effect once approved in the tailnet policy. Falcon is a second exit node
-and accepts Partridge's route.
+take effect once approved in the tailnet policy. Falcon is a second exit node.
+It does not accept Partridge's route, and the tailnet policy gives servers no
+access to the LAN range.
 
 Once authenticated, connect over the tailnet with normal SSH:
 

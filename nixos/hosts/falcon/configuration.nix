@@ -63,11 +63,14 @@
     package = tailscalePackage;
     openFirewall = true;
     # Reconcile persistent Tailscale preferences after every NixOS switch.
-    # Falcon remains an exit node and now accepts Partridge's approved home-LAN
-    # subnet route when it is away from 10.4.1.0/24.
+    # Falcon does not accept Partridge's home-LAN subnet route: it takes
+    # traffic from the internet and reaches the other hosts by their tailnet
+    # names, so it has no use for a path to the LAN.
+    # The flag is set to false, not left out, because an omitted flag keeps
+    # whatever was set before.
     extraSetFlags = [
       "--advertise-exit-node"
-      "--accept-routes=true"
+      "--accept-routes=false"
     ];
   };
   boot.kernel.sysctl = {

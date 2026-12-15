@@ -63,9 +63,9 @@ Other machines:
   this repo.
 
 Tailscale joins them. `partridge` is the subnet router, advertising
-`10.4.0.0/23` so tailnet devices away from home can reach the LAN, and both
+`10.4.0.0/23` so personal devices away from home can reach the LAN, and both
 `partridge` and `falcon` are exit nodes. Falcon is the one host outside the
-house; fourth reaches it by its tailnet name.
+house; fourth reaches it by its tailnet name, and it does not use the route.
 
 There is no standing disposable Debian cloud-image VM on `main` right now. The
 July 2026 `wren` exercise was torn down completely; the next disposable VM
