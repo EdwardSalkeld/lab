@@ -15,7 +15,7 @@ in
     useACMEHost = domain;
     # See webhooks.nix.
     extraConfig = ''
-      add_header Strict-Transport-Security "max-age=86400" always;
+      add_header Strict-Transport-Security "max-age=31536000" always;
     '';
     locations."/" = {
       # Resolved per request rather than at startup; see webhooks.nix.
