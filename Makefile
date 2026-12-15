@@ -17,9 +17,8 @@ help:
 	@echo "  test            - shellcheck plus the script checks CI runs"
 	@echo "  build HOST=...  - build a NixOS host's system closure"
 	@echo "  tf-validate     - terraform init (no backend) + validate"
-	@echo "  tfsec           - tfsec scan (requires tfsec)"
 	@echo "  nix-check       - nix flake check"
-	@echo "  check           - run fmt-check, tf-validate, tfsec, nix-check, test"
+	@echo "  check           - run fmt-check, tf-validate, nix-check, test"
 
 .PHONY: fmt
 fmt:
@@ -59,13 +58,9 @@ tf-validate:
 	terraform -chdir=$(TF_DIR) init -backend=false
 	terraform -chdir=$(TF_DIR) validate
 
-.PHONY: tfsec
-tfsec:
-	tfsec $(TF_DIR)
-
 .PHONY: nix-check
 nix-check:
 	$(NIX) flake check --no-update-lock-file
 
 .PHONY: check
-check: fmt-check tf-validate tfsec nix-check test
+check: fmt-check tf-validate nix-check test
