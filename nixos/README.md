@@ -368,6 +368,79 @@ Keep Fourth's rsync pull running; moving the local copy transport is a separate
 part of house#120. Restoring the old containers with the preserved Fourth
 credentials remains the rollback path until the migration is verified.
 
+## FreshRSS Backups
+
+`freshrss-sqlite-backup` on Falcon runs on Sunday at 03:15 UTC. It makes
+FreshRSS's own SQLite export for every user, then archives the rest of the
+persistent state (config, user metadata, extensions) as
+`state-<timestamp>.tar.gz`. A restore needs the export and the state archive
+from the same run. The state archive contains `config.php`, with its salt and
+password hashes.
+
+The job leaves both in `/var/backups/freshrss`, keeping eight state archives
+and, under `sqlite/<user>/`, the two newest exports of each user. FreshRSS
+keeps its own eight exports beside the live database.
+
+Kite pulls that directory into `/data/full/freshrss-backup` every day at 05:30
+Europe/London (`freshrss-backup-pull`, in
+`nixos/hosts/kite/freshrss-backup-pull.nix`). From there the backups reach
+Backblaze with the rest of `/data/full` in Monday's restic run, and Fourth's
+local copy.
+
+Falcon holds no credential for Kite and never connects to it. Kite logs in to
+`freshrss-backup@falcon.ts.alcachofa.faith` with a key made for this alone,
+`/var/lib/freshrss-backup-pull/id_ed25519`, which Kite creates on its first
+switch. On Falcon that key is accepted from Kite's tailnet addresses only, and
+the account is tied to `rrsync -ro /var/backups/freshrss`: it can read the
+backups and do nothing else, and cannot open the live state in
+`/var/lib/freshrss`. Kite checks Falcon against the host key recorded in the
+repo.
+
+Falcon faces the internet, so Kite trusts nothing it sends:
+
+- The pull runs as an unprivileged user that sees none of `/data` except its
+  own directory.
+- A file Kite already has is never overwritten, and a file's time on Kite is
+  when it arrived, not what Falcon says.
+- Kite keeps the eight newest state archives and the eight newest exports of
+  each user, plus anything that arrived in the last 60 days. An empty or
+  unreachable Falcon removes nothing.
+- Anything in the directory that is not a state archive or
+  `sqlite/<user>/*.sqlite` is removed after each pull.
+- A pull that brings more than Falcon's job keeps (eight state archives, two
+  exports for a user, four users) is discarded whole and fails.
+- No file can exceed 1 GiB, and nothing is pulled while the directory holds
+  more than 20 GiB.
+
+The limits are at the top of `freshrss-backup-pull.nix`.
+
+### Switching the pull on
+
+The pull needs three public values in `nixos/freshrss-backup-keys.nix`. While
+any is missing the pull is switched off and the build prints a warning.
+
+```sh
+# On Falcon: falconHostKey
+cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub
+
+# On Kite: kitePullKey, then kiteTailnetAddresses
+sudo cut -d' ' -f1,2 /var/lib/freshrss-backup-pull/id_ed25519.pub
+tailscale ip
+```
+
+Falcon has to be switched to that change before Kite's next 05:30 run, or the
+run is refused and raises the failed-unit alert. A reinstalled Kite makes a
+new key and may have new addresses; a reinstalled Falcon has a new host key.
+
+The pull fails when Kite has received no state archive in the last eight days,
+so the "Systemd unit failed" alert covers a pull that cannot connect and a
+Falcon job that has stopped producing archives.
+
+```sh
+sudo systemctl start freshrss-backup-pull.service
+sudo ls -l /data/full/freshrss-backup /data/full/freshrss-backup/sqlite/*
+```
+
 ## Loki on `partridge`
 
 Loki runs in single-node filesystem mode on port `3100`, backed by a dedicated

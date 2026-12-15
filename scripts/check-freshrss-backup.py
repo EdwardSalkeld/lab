@@ -58,7 +58,7 @@ with tempfile.TemporaryDirectory(dir=".") as temporary:
         assert not any(
             "db.sqlite" in p or "log.txt" in p or "sqlite-backups" in p for p in names
         )
-    assert archive.stat().st_mode & 0o777 == 0o600
+    assert archive.stat().st_mode & 0o777 == 0o640
     assert not list(backups.glob("*.tmp"))
     for status, recover, expected_calls in [(1, True, 2), (1, False, 3), (2, False, 1)]:
         target = root / f"case-{status}-{recover}"
@@ -90,5 +90,5 @@ with tempfile.TemporaryDirectory(dir=".") as temporary:
         assert bool(list(target.glob("state-*.tar.gz"))) == recover
         assert not list(target.glob("*.tmp"))
     print(
-        "PASS: active log/WAL churn, archive contents, empty directories, 0600 mode, retention eight, temp cleanup"
+        "PASS: active log/WAL churn, archive contents, empty directories, 0640 mode, retention eight, temp cleanup"
     )
