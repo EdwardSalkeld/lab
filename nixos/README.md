@@ -435,9 +435,10 @@ Falcon has to be switched to that change before Kite's next 05:30 run, or the
 run is refused and raises the failed-unit alert. A reinstalled Kite makes a
 new key and may have new addresses; a reinstalled Falcon has a new host key.
 
-The pull fails when Kite has received no state archive in the last eight days,
-so the "Systemd unit failed" alert covers a pull that cannot connect and a
-Falcon job that has stopped producing archives.
+The pull fails when Kite has no state archive whose UTC filename timestamp is
+within the last eight days. This stops an old archive copied today from passing
+the check. The "Systemd unit failed" alert also covers a pull that cannot
+connect. A compromised Falcon could still send a misleadingly named archive.
 
 ```sh
 sudo systemctl start freshrss-backup-pull.service
