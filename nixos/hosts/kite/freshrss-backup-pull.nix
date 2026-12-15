@@ -185,15 +185,9 @@ in
           prune "$exports" '*.sqlite'
         done
 
-        # Falcon's job is weekly. Fail, and so raise the failed-unit alert,
-        # when it has stopped producing archives or they have stopped arriving.
-        newest=$(find ${destination} -maxdepth 1 -type f -name 'state-*.tar.gz' \
-          -mmin -11520 -print -quit)
-        if [ -z "$newest" ]; then
-          echo "No FreshRSS state archive from the last eight days" >&2
-          exit 1
-        fi
-        echo "FreshRSS backups are current: $newest"
+        # Check the creation time encoded by Falcon, not the local arrival
+        # time: newly copied old archives must not make a stale backup look fresh.
+        ${pkgs.bash}/bin/bash ${../../../scripts/freshrss-freshness.sh} ${destination}
       '';
       serviceConfig = {
         Type = "oneshot";
