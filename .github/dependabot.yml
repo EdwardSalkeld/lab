@@ -2,7 +2,9 @@ version: 2
 updates:
   # The weekly-updates PR also bumps the Terraform provider and tool pins, so
   # Terraform stays out of Dependabot and Nix inputs come in one PR.
-  - package-ecosystem: nix
+  # No cooldown here: most of these inputs are Ed's own service repos, and a
+  # lock bump from Dependabot is how some of them deploy.
+  - package-ecosystem: nix # zizmor: ignore[dependabot-cooldown]
     directory: /
     schedule:
       interval: weekly
