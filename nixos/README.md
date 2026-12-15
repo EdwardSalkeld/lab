@@ -254,10 +254,21 @@ no TLS of its own; the tailnet encrypts the link.
 
 A service's database and role are declared with
 `services.postgresql.ensureDatabases` and `ensureUsers` in its own module, and
-created by `postgresql-setup.service` when a deploy changes them. That unit is
-restarted in one job, not stopped and started: with the default, a timer job
-that needs PostgreSQL can start during the gap and cancel the stop, and the new
-database is then never created. The first City List deploy failed that way.
+created by `postgresql-setup.service` when a deploy changes them.
+
+A deploy restarts `postgresql.service` and `postgresql-setup.service` in one
+job each (`stopIfChanged = false`), where NixOS would by default stop a changed
+unit and start it again later. Timer jobs depend on these units, and a job
+that starts during that gap makes systemd cancel the pending stop. The unit
+then stays active on its old definition and the later start does nothing. The
+first City List deploy failed that way: its database and role were never
+created.
+
+The same applies to every service that a timer job depends on and that stays
+active between runs, such as `network-arrivals-db-setup.service` and Firefly's
+setup unit. The `restart-in-one-job` flake check fails if one of them is left
+with the default. The ACME certificate units are the one exception, explained
+in the check.
 
 Each remote role is limited in `pg_hba.conf` to its databases and client
 addresses, with `scram-sha-256` passwords:

@@ -46,6 +46,9 @@ in
   services.postgresql.ensureUsers = [ { name = user; } ];
   systemd.services.network-arrivals-db-setup = {
     description = "Create network inventory schema and grant local access";
+    # Its own timer job could otherwise cancel the stop when the schema changes;
+    # see the note on postgresql in configuration.nix.
+    stopIfChanged = false;
     wantedBy = [ "multi-user.target" ];
     after = [
       "postgresql.service"

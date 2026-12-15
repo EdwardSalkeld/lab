@@ -58,6 +58,10 @@ in
   systemd.services.phpfpm-firefly-iii.environment.LOCALE_ARCHIVE =
     "${fireflyLocales}/lib/locale/locale-archive";
 
+  # The daily firefly-iii-cron timer depends on it; see the note on postgresql
+  # in configuration.nix.
+  systemd.services.firefly-iii-setup.stopIfChanged = false;
+
   # Keep the key stable across restarts; it is needed to decrypt existing data.
   systemd.services.firefly-iii-key = {
     description = "Create the Firefly application key on first start";
