@@ -46,42 +46,54 @@ let
       ${pkgs.curl}/bin/curl --fail --silent --show-error --max-time 10 \
         --output /dev/null "$1"
     }
+    failing_url=
     units_healthy() {
       local unit url
+      failing_url=
       for unit in "''${healthchecks[@]}"; do
         "$systemctl" is-active --quiet "$unit" || return 1
       done
       for url in "''${http_checks[@]}"; do
-        http_ok "$url" || return 1
+        if ! http_ok "$url"; then
+          failing_url="$url"
+          return 1
+        fi
       done
       return 0
     }
     # This output reaches a public CI log. It names only the checks this host
     # declares: unit status and unit listings carry journal lines and instance
     # names, which can hold addresses and login details.
-    report_failures() {
-      local unit url state failed
+    report_units() {
+      local unit state
       for unit in "''${healthchecks[@]}"; do
         "$systemctl" is-active --quiet "$unit" && continue
         state="$("$systemctl" show --property=ActiveState --property=SubState \
           --property=Result "$unit")"
         echo "unit $unit: ''${state//$'\n'/ }" >&2
       done
+    }
+    report_failures() {
+      local url failed
+      report_units
       for url in "''${http_checks[@]}"; do
         http_ok "$url" 2>/dev/null || echo "http check failing: $url" >&2
       done
       failed="$("$systemctl" show --property=NFailedUnits --value)"
-      echo "failed units on ${host}, including any above: $failed" >&2
+      echo "units in failed state on ${host}: $failed" >&2
     }
+    switch_logged=0
     journal_pointer() {
-      echo "detail is in the journal on ${host} and in Loki:" \
-        "journalctl -t lab-switch; journalctl -u <unit>" >&2
+      local where='journalctl -u <unit>'
+      [[ "$switch_logged" == 0 ]] || where="journalctl -t lab-switch; $where"
+      echo "detail is in the journal on ${host} and in Loki: $where" >&2
     }
     # The switch prints unit status with journal lines when activation fails,
     # so its output goes to the journal. A journal that cannot take it must
     # not stop the switch or the rollback.
     to_journal() {
       if "$systemd_cat" -t lab-switch true; then
+        switch_logged=1
         "$systemd_cat" -t lab-switch "$@"
       else
         echo 'journal unavailable; discarding switch output' >&2
@@ -199,7 +211,9 @@ let
 
     if ! wait_healthy; then
       echo "post-switch health check failed on ${host}; rolling back" >&2
-      report_failures
+      # No HTTP probes here: each can take 10s, and the rollback is waiting.
+      report_units
+      [[ -z "$failing_url" ]] || echo "http check failing: $failing_url" >&2
       rc=1
       restore_previous
     fi

@@ -17,16 +17,18 @@ starting (Loki's `/ready` answers 503 for its first 15 seconds) does not cause
 a rollback. Failed HTTP checks trigger the same rollback as failed unit checks;
 final recovery is checked again.
 
-The deploy log is public, so the wrapper keeps host output out of it. The
-output of `nixos-rebuild switch` and of the rollback activation goes to the
-host's journal under the `lab-switch` identifier. When a check fails, the log
-names each failing unit from the host's health-check list with its
-`ActiveState`, `SubState` and `Result`, each failing HTTP check by URL, and a
-count of failed units on the host. It never prints `systemctl status` or a unit
-listing, which carry journal lines and instance names. For the detail, read the
-journal on the host (`journalctl -t lab-switch`, `journalctl -u <unit>`) or the
-same entries in Loki. Evaluation and fetch errors, which happen before the
-switch, stay in the deploy log.
+The deploy log is public, so the wrapper keeps journal lines and the switch's
+own output out of it. The output of `nixos-rebuild switch` and of the rollback
+activation goes to the host's journal under the `lab-switch` identifier. If the
+journal cannot take the output, the wrapper says so and discards it. When a
+check fails, the log names each failing unit from the host's health-check list
+with its `ActiveState`, `SubState` and `Result`, each failing HTTP check by
+URL, and a count of units in the failed state on the host. It never prints
+`systemctl status` or a unit listing, which carry journal lines and instance
+names. For the detail, read the journal on the host (`journalctl -t
+lab-switch`, `journalctl -u <unit>`) or the same entries in Loki. Evaluation
+and fetch errors, which happen before the switch, stay in the deploy log.
+
 Hosts use `nix-store --realise` on the exact output path to fetch its signed runtime closure:
 some NixOS scaffolding disables normal derivation substitution, so a cache-only
 `nix build` is not sufficient even when the published output exists. This also
