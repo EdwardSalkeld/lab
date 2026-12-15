@@ -59,9 +59,14 @@ with tempfile.TemporaryDirectory(prefix="check-ci-deploy-") as directory:
     stub = temp / "stub"
     stub.write_text("""#!/usr/bin/env bash
 name=${0##*/}
-printf '%s' "$name" >> "$TEST_LOG"
-printf ' %s' "$@" >> "$TEST_LOG"
-printf '\\n' >> "$TEST_LOG"
+if [[ "$name" == systemd-cat ]]; then
+  # The wrapped command logs its own call.
+  printf 'systemd-cat %s %s\\n' "$1" "$2" >> "$TEST_LOG"
+else
+  printf '%s' "$name" >> "$TEST_LOG"
+  printf ' %s' "$@" >> "$TEST_LOG"
+  printf '\\n' >> "$TEST_LOG"
+fi
 case "$name" in
   nix)
     if [[ "$1" == eval && "$*" == *toplevel.outPath* ]]; then
@@ -74,6 +79,7 @@ case "$name" in
     ;;
   nix-env) [[ "${TEST_PROFILE_FAIL:-0}" == 0 ]] || exit 1 ;;
   nixos-rebuild)
+    echo "$TEST_LEAK"; echo "$TEST_LEAK" >&2
     # The old recovery command fails on flake-only hosts, as in production.
     [[ "$*" != *--rollback* ]] || exit 1
     [[ "${TEST_SWITCH_FAIL:-0}" == 0 ]] || exit 1
@@ -84,7 +90,19 @@ case "$name" in
       if [[ "${TEST_HEALTH_UNTIL_RECOVERY:-0}" == 1 ]]; then
         [[ "$(< "$TEST_LOG")" == *"restore switch"* ]] || exit 1
       fi
+    elif [[ "$1" == show && "$*" == *NFailedUnits* ]]; then
+      echo 3
+    elif [[ "$1" == show ]]; then
+      printf 'ActiveState=failed\nSubState=failed\nResult=exit-code\n'
+    elif [[ "$1" != start ]]; then
+      # status and list-units print journal lines and instance names.
+      echo "$TEST_LEAK"; echo "$TEST_LEAK" >&2
     fi
+    ;;
+  systemd-cat)
+    [[ "${TEST_JOURNAL_FAIL:-0}" == 0 ]] || exit 1
+    shift 2
+    exec "$@" > /dev/null 2>&1
     ;;
   curl)
     [[ "${TEST_HTTP_FAIL:-0}" == 0 ]] || exit 1
@@ -93,7 +111,10 @@ case "$name" in
     ;;
   flock) [[ "${TEST_LOCK_FAIL:-0}" == 0 ]] || exit 1 ;;
   activate) [[ "${TEST_SWITCH_FAIL:-0}" == 0 ]] || exit 1 ;;
-  restore) [[ "${TEST_RECOVERY_FAIL:-0}" == 0 ]] || exit 1 ;;
+  restore)
+    echo "$TEST_LEAK"; echo "$TEST_LEAK" >&2
+    [[ "${TEST_RECOVERY_FAIL:-0}" == 0 ]] || exit 1
+    ;;
   hostname) echo partridge ;;
   readlink)
     [[ "${TEST_READLINK_FAIL:-0}" == 0 ]] || exit 1
@@ -112,6 +133,7 @@ esac
         "nix-env",
         "nixos-rebuild",
         "systemctl",
+        "systemd-cat",
         "curl",
         "flock",
         "activate",
@@ -142,6 +164,9 @@ esac
             text = text.replace('"$previous/sw/bin/nix-env"', f'"{temp}/nix-env"')
             text = text.replace('"$previous/sw/bin/systemctl"', f'"{temp}/systemctl"')
             text = text.replace(
+                '"$previous/sw/bin/systemd-cat"', f'"{temp}/systemd-cat"'
+            )
+            text = text.replace(
                 "/run/lab-switch-recovery.XXXXXX", str(temp / "recovery.XXXXXX")
             )
         text = text.replace('"$EUID" != 0', "0 != 0")
@@ -159,6 +184,7 @@ esac
             TEST_LOG=str(log),
             TEST_PATH=expected,
             TEST_PREVIOUS=previous,
+            TEST_LEAK=leak,
             SSH_ORIGINAL_COMMAND=request,
         )
         env.update(overrides)
@@ -166,7 +192,29 @@ esac
             ["bash", str(scripts[name]), *args], env=env, text=True, capture_output=True
         )
         assert not list(temp.glob("recovery.*")), "recovery root leaked"
+        if name == "switch":
+            # The deploy log is public: the switch's own output and anything
+            # systemctl prints beyond a unit's state belong in the journal.
+            assert leak not in result.stdout + result.stderr, (
+                "host output in deploy log"
+            )
+            for call in log.read_text().splitlines():
+                assert not call.startswith(("systemctl status", "systemctl list-")), (
+                    call
+                )
         return result, log.read_text()
+
+    leak = "host journal line"
+    units = config["postSwitchHealthchecks"]
+    pointer = "journalctl -t lab-switch; journalctl -u <unit>"
+    http_failing = "http check failing: http://127.0.0.1:9465/api/items"
+
+    def unit_states(stderr):
+        return re.findall(
+            r"^unit (\S+): ActiveState=failed SubState=failed Result=exit-code$",
+            stderr,
+            re.M,
+        )
 
     pinned = f"lab-switch {sha} {cache} {key} {expected}"
     result, calls = run("switch", request=pinned)
@@ -179,6 +227,10 @@ esac
     assert f"--realise {previous} --option builders  --option max-jobs 0" in calls
     assert calls.index("--add-root") < calls.index("nixos-rebuild switch")
     assert "restore switch" not in calls and "nix-env" not in calls
+    assert calls.index("systemd-cat -t lab-switch") < calls.index(
+        "nixos-rebuild switch"
+    )
+    assert pointer not in result.stderr and "unit " not in result.stderr
     assert (
         "curl --fail --silent --show-error --max-time 10 --output /dev/null http://127.0.0.1:9465/api/items"
         in calls
@@ -206,6 +258,17 @@ esac
     assert "restore switch" not in calls
     result, calls = run("switch", request=pinned, TEST_HTTP_FAILURES="18")
     assert result.returncode != 0 and calls.count("restore switch") == 1
+    assert pointer in result.stderr
+
+    # A journal that refuses the stream costs the output, not the switch.
+    result, calls = run("switch", request=pinned, TEST_JOURNAL_FAIL="1")
+    assert result.returncode == 0, result.stderr
+    assert "nixos-rebuild switch" in calls and "restore switch" not in calls
+    assert "journal unavailable" in result.stderr
+    result, calls = run(
+        "switch", request=pinned, TEST_JOURNAL_FAIL="1", TEST_SWITCH_FAIL="1"
+    )
+    assert result.returncode != 0 and calls.count("restore switch") == 1
 
     # A host already running the requested system and booting into it skips
     # the fetch and switch but is still health checked.
@@ -228,6 +291,8 @@ esac
     assert "nixos-rebuild" not in calls and "restore" not in calls
     assert "systemctl start " in calls
     assert "health checks still failing after service recovery" in result.stderr
+    assert http_failing in result.stderr and pointer in result.stderr
+    assert not unit_states(result.stderr)
     result, calls = run(
         "switch", request=pinned, TEST_PREVIOUS=expected, TEST_PROFILE=previous
     )
@@ -259,11 +324,18 @@ esac
         assert calls.count(profile) == 1 and calls.count("restore switch") == 1
         assert calls.index(profile) < calls.index("restore switch")
         assert "--rollback" not in calls and calls.count("nixos-rebuild") == 1
+        assert result.stderr.count(pointer) == 1
+        if any(name.startswith("TEST_HEALTH") for name in overrides):
+            assert set(unit_states(result.stderr)) == set(units) and units
+            assert "failed units on partridge, including any above: 3" in result.stderr
+        else:
+            assert not unit_states(result.stderr)
         if "TEST_HEALTH_FAIL" not in overrides and "TEST_HTTP_FAIL" not in overrides:
             assert "systemctl start " not in calls
         if "TEST_HTTP_FAIL" in overrides:
             assert "systemctl start " in calls
             assert "health checks still failing after service recovery" in result.stderr
+            assert http_failing in result.stderr
     for overrides, diagnostic in (
         ({"TEST_RECOVERY_FAIL": "1"}, "activating the previous system also failed"),
         ({"TEST_PROFILE_FAIL": "1"}, "restoring the previous system profile failed"),
