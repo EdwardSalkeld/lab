@@ -416,8 +416,11 @@ The limits are at the top of `freshrss-backup-pull.nix`.
 
 ### Switching the pull on
 
-The pull needs three public values in `nixos/freshrss-backup-keys.nix`. While
-any is missing the pull is switched off and the build prints a warning.
+The pull needs three public values in `nixos/freshrss-backup-keys.nix`. They
+were filled in on 2026-12-15, and the dedicated pull key was generated on
+Kite. While any value is missing the pull is switched off and the build
+prints a warning. The first switch gives the service user access to the
+pre-existing key.
 
 ```sh
 # On Falcon: falconHostKey

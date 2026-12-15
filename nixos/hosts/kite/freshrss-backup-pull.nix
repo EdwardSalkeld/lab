@@ -56,6 +56,13 @@ in
       isSystemUser = true;
       group = user;
     };
+    # The initial key is generated on Kite before this configuration creates
+    # the service user. Give that user access when the configuration switches.
+    systemd.tmpfiles.rules = [
+      "d /var/lib/${stateDirectory} 0700 ${user} ${user} -"
+      "z ${keyFile} 0600 ${user} ${user} -"
+      "z ${keyFile}.pub 0644 ${user} ${user} -"
+    ];
     # Fourth reads /data as edward, and logs an rsync error for anything it
     # cannot open.
     users.users.edward.extraGroups = [ user ];
