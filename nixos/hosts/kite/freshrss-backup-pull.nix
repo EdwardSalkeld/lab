@@ -8,8 +8,7 @@
 let
   cfg = config.alcachofa.kite.freshrssBackupPull;
   keys = import ../../freshrss-backup-keys.nix;
-  ready =
-    keys.falconHostKey != null && keys.kitePullKey != null && keys.kiteTailnetAddresses != [ ];
+  ready = keys.falconHostKey != null && keys.kitePullKey != null && keys.kiteTailnetAddresses != [ ];
   user = "freshrss-backup";
   source = "freshrss-backup@falcon.ts.alcachofa.faith";
   # Under /data/full, so the weekly restic job and Fourth's local copy carry
