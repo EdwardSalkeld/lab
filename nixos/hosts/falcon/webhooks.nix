@@ -23,9 +23,9 @@ in
     forceSSL = true;
     useACMEHost = domain;
     extraConfig = ''
-      # Short max-age while this beds in. No location here sets add_header,
-      # which would stop this one being inherited.
-      add_header Strict-Transport-Security "max-age=86400" always;
+      # No includeSubDomains: nothing is served beneath this name. No location
+      # here sets add_header, which would stop this one being inherited.
+      add_header Strict-Transport-Security "max-age=31536000" always;
       client_max_body_size 64k;
       client_body_timeout 10s;
       client_header_timeout 10s;
