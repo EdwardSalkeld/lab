@@ -38,7 +38,7 @@
     };
     # bbmb is release-pinned; change the ref to move it.
     bbmb = {
-      url = "github:EdwardSalkeld/bbmb/v10";
+      url = "github:EdwardSalkeld/bbmb/v15";
       flake = false;
     };
   };
