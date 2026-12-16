@@ -62,6 +62,7 @@ in
           proxyPass = "http://127.0.0.1:9468";
           extraConfig = ''
             if ($request_method != POST) { return 405; }
+            client_max_body_size 1m;
             proxy_connect_timeout 5s;
             proxy_read_timeout 15s;
             proxy_send_timeout 15s;
