@@ -84,6 +84,7 @@
           // specialArgs;
           modules = [
             sops-nix.nixosModules.sops
+            ./nixos/modules/sops-hybrid-key.nix
             ./nixos/modules/holding-page.nix
             ./nixos/modules/journal-logging.nix
           ]
