@@ -7,3 +7,4 @@ CFTOK
 .bitwarden-mirror-state/
 grafana-dashboard-exports/
 *.tok
+__pycache__/
