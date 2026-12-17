@@ -13,6 +13,8 @@ let
   matches = regex: value: builtins.match regex value != null;
 
   # Names only. It lands in the public cache with the rest of the closure.
+  # The receiver reads it from a built system, so fourth can push the secrets
+  # of a system before the host switches to it.
   spec = pkgs.writeText "lab-secrets-spec.json" (
     builtins.toJSON {
       files = lib.mapAttrs (_: file: {
@@ -26,9 +28,9 @@ let
       }) cfg.files;
     }
   );
-  receiveScript = pkgs.replaceVars ../../tools/lab-secrets/receive.py { inherit spec; };
   receiver = pkgs.writeShellScriptBin "lab-secrets-receive" ''
-    exec ${pkgs.python3}/bin/python3 -I ${receiveScript}
+    exec ${pkgs.python3}/bin/python3 -I ${../../tools/lab-secrets/receive.py} \
+      --hostname ${lib.escapeShellArg config.networking.hostName}
   '';
 
   fileModule =
@@ -116,6 +118,7 @@ in
       mode = "0711";
     };
 
+    environment.etc."lab-secrets/spec.json".source = spec;
     environment.systemPackages = [ receiver ];
 
     # Kept apart from fourth's deploy key: that key cannot push secrets and

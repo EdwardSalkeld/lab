@@ -288,6 +288,39 @@ esac
         result, calls = run("switch", request=pinned, **overrides)
         assert result.returncode != 0 and "nixos-rebuild" not in calls
 
+    # A fetch validates, checks and realises the path as a switch does, roots
+    # it for the secrets receiver, then stops: no rollback root, switch or
+    # health check, even when the host already runs that system.
+    fetch = f"lab-fetch {sha} {cache} {key} {expected}"
+    fetch_root = (
+        "nix-store --add-root /nix/var/nix/gcroots/lab-fetch-system --indirect"
+        f" --realise {expected}"
+    )
+    for overrides in ({}, {"TEST_PREVIOUS": expected, "TEST_PROFILE": expected}):
+        result, calls = run("switch", request=fetch, **overrides)
+        assert result.returncode == 0, result.stderr
+        assert "--option require-sigs true" in calls and "--option max-jobs 0" in calls
+        assert f"nix-store --realise {expected}" in calls
+        assert calls.splitlines()[0].startswith("nix eval ")
+        assert calls.splitlines()[-1].startswith(fetch_root), calls
+        assert calls.count("--add-root") == 1, calls
+        for absent in ("readlink", "nixos-rebuild", "systemctl", "curl"):
+            assert absent not in calls, (absent, calls)
+    for overrides in (
+        {"TEST_FETCH_FAIL": "1"},
+        {"TEST_PATH": previous},
+        {"TEST_PIN_FAIL": "1"},
+    ):
+        result, calls = run("switch", request=fetch, **overrides)
+        assert result.returncode != 0 and "nixos-rebuild" not in calls
+    for request in (
+        fetch + " extra",
+        f"lab-fetch {sha} other {key} {expected}",
+        f"lab-fetches {sha} {cache} {key} {expected}",
+    ):
+        result, calls = run("switch", request=request)
+        assert result.returncode != 0 and not calls, (request, calls)
+
     # A service that becomes ready within the polling window is not rolled back.
     result, calls = run("switch", request=pinned, TEST_HTTP_FAILURES="3")
     assert result.returncode == 0, result.stderr

@@ -10,6 +10,7 @@ import tempfile
 import unittest
 
 SCRIPT = Path(__file__).with_name("receive.py")
+HOST = "testhost"
 VALUES = {
     "API_TOKEN": "sentinel-token-7f3a",
     "DB_PASSWORD": "sentinel-password-91c2",
@@ -38,6 +39,14 @@ class ReceiveTest(unittest.TestCase):
         self.root = Path(tmp.name)
         self.dir = self.root / "lab-secrets"
         self.dir.mkdir(mode=0o711)
+        self.store = self.root / "store"
+        self.store.mkdir()
+        self.current = self.root / "current-system"
+        self.system = self.make_system("1")
+        self.current.symlink_to(self.system)
+        self.profile = self.root / "profile"
+        self.profile.symlink_to(self.system)
+        self.fetch_root = self.root / "lab-fetch-system"
         self.log = self.root / "systemctl.log"
         self.systemctl = self.root / "systemctl"
         self.systemctl.write_text(
@@ -61,7 +70,23 @@ class ReceiveTest(unittest.TestCase):
             }
         )
 
-    def write_spec(self, files):
+    def make_system(self, tag, host=HOST, store=None):
+        system = (store or self.store) / f"{tag * 32}-nixos-system-{host}-26.05"
+        (system / "etc/lab-secrets").mkdir(parents=True)
+        return system
+
+    def fetched(self, system):
+        """As lab-fetch leaves it: the system rooted at the fetch root."""
+        self.fetch_root.unlink(missing_ok=True)
+        self.fetch_root.symlink_to(system)
+        return system
+
+    def link_spec(self, system, target):
+        link = system / "etc/lab-secrets/spec.json"
+        link.unlink(missing_ok=True)
+        link.symlink_to(target)
+
+    def write_spec(self, files, system=None):
         spec = {
             name: {
                 "owner": self.owner,
@@ -72,8 +97,12 @@ class ReceiveTest(unittest.TestCase):
             }
             for name, entry in files.items()
         }
-        self.spec = self.root / "spec.json"
-        self.spec.write_text(json.dumps({"files": spec}))
+        # As on a host: the system's spec is a link to a file of its own in
+        # the store.
+        data = json.dumps({"files": spec})
+        target = self.store / f"{len(list(self.store.iterdir())):032d}-spec.json"
+        target.write_text(data)
+        self.link_spec(system or self.system, target)
 
     def bundle(self, **changes):
         files = {
@@ -95,8 +124,16 @@ class ReceiveTest(unittest.TestCase):
                 sys.executable,
                 "-I",
                 SCRIPT,
-                "--spec",
-                self.spec,
+                "--hostname",
+                HOST,
+                "--store",
+                self.store,
+                "--current-system",
+                self.current,
+                "--profile",
+                self.profile,
+                "--fetch-root",
+                self.fetch_root,
                 "--dir",
                 self.dir,
                 "--systemctl",
@@ -118,8 +155,8 @@ class ReceiveTest(unittest.TestCase):
     def listing(self):
         return sorted(p.name for p in self.dir.iterdir())
 
-    def assert_rejected(self, stdin, reason):
-        rc, out, err = self.run_receiver(stdin)
+    def assert_rejected(self, stdin, reason, command="lab-secrets-receive"):
+        rc, out, err = self.run_receiver(stdin, command)
         self.assertEqual(rc, 1, err)
         self.assertEqual(out, "")
         self.assertIn(reason, err)
@@ -192,6 +229,118 @@ class ReceiveTest(unittest.TestCase):
             self.assertEqual(rc, 2, command)
             self.assertIn("unsupported remote command", err)
         self.assertEqual(self.listing(), [])
+
+    def test_system_path_uses_that_systems_spec(self):
+        target = self.fetched(self.make_system("2"))
+        self.write_spec({"hook.env": {"env": {"WEBHOOK": "hook_url"}}}, target)
+        bundle = json.dumps({"files": {"hook.env": {"WEBHOOK": VALUES["WEBHOOK"]}}})
+        rc, out, err = self.run_receiver(
+            bundle.encode(), f"lab-secrets-receive {target}"
+        )
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(out, "hook.env: changed\n")
+        self.assertEqual(self.listing(), ["hook.env"])
+        # Without a path the running system's spec applies, and it declares both.
+        rc, out, err = self.run_receiver(bundle.encode())
+        self.assertEqual(rc, 1)
+        self.assertEqual(out, "")
+        self.assertIn("missing file app.env", err)
+        self.assertEqual(self.listing(), ["hook.env"])
+
+    def test_system_path_must_belong_to_this_host_and_store(self):
+        elsewhere = self.root / "elsewhere"
+        elsewhere.mkdir()
+        other_host = self.make_system("2", host="otherhost")
+        outside = self.make_system("3", store=elsewhere)
+        for system in (other_host, outside):
+            self.write_spec({"hook.env": {"env": {"WEBHOOK": "x"}}}, system)
+        for command in (
+            f"lab-secrets-receive {other_host}",
+            f"lab-secrets-receive {outside}",
+            f"lab-secrets-receive /nix/store/{'4' * 32}-nixos-system-{HOST}-26.05",
+            f"lab-secrets-receive {self.system}/../{self.system.name}",
+            f"lab-secrets-receive {self.store}/{'5' * 31}-nixos-system-{HOST}-x",
+            f"lab-secrets-receive {self.system} extra",
+            f"lab-secrets-receive  {self.system}",
+            f"lab-secrets-receive {self.system} ",
+        ):
+            with self.subTest(command=command):
+                rc, _, err = self.run_receiver(self.bundle(), command)
+                self.assertEqual(rc, 2, err)
+                self.assertIn("unsupported remote command", err)
+        self.assertEqual(self.listing(), [])
+        self.assertEqual(self.restarts(), [])
+
+    def test_system_path_spec_must_stay_in_the_store(self):
+        outside = self.root / "spec.json"
+        outside.write_text((self.system / "etc/lab-secrets/spec.json").read_text())
+        target = self.fetched(self.make_system("2"))
+        self.link_spec(target, outside)
+        self.assert_rejected(
+            self.bundle(), "does not resolve inside", f"lab-secrets-receive {target}"
+        )
+        # The running system's spec is held to the same rule.
+        self.link_spec(self.system, outside)
+        self.assert_rejected(self.bundle(), "does not resolve inside")
+
+    def test_system_path_without_spec_rejected(self):
+        target = self.fetched(self.make_system("2"))
+        self.assert_rejected(
+            self.bundle(), "does not exist", f"lab-secrets-receive {target}"
+        )
+        missing = self.store / f"{'6' * 32}-nixos-system-{HOST}-26.05"
+        self.assert_rejected(
+            self.bundle(), "is not on this host", f"lab-secrets-receive {missing}"
+        )
+
+    def test_system_path_must_be_running_profile_or_fetched(self):
+        target = self.make_system("2")
+        self.write_spec({"hook.env": {"env": {"WEBHOOK": "hook_url"}}}, target)
+        bundle = json.dumps({"files": {"hook.env": {"WEBHOOK": VALUES["WEBHOOK"]}}})
+        command = f"lab-secrets-receive {target}"
+        self.assert_rejected(bundle.encode(), "last fetched system", command)
+        self.fetched(self.make_system("3"))
+        self.assert_rejected(bundle.encode(), "last fetched system", command)
+        self.profile.unlink()
+        self.profile.symlink_to(target)
+        rc, out, err = self.run_receiver(bundle.encode(), command)
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(out, "hook.env: changed\n")
+        # The running system is always accepted, by path as well as without one.
+        _, out, err = self.run_receiver(
+            self.bundle(), f"lab-secrets-receive {self.system}"
+        )
+        self.assertNotIn("rejected", err)
+        self.assertIn("app.env: changed\n", out)
+
+    def test_system_path_push_keeps_undeclared_files(self):
+        self.run_receiver(self.bundle())
+        target = self.fetched(self.make_system("2"))
+        self.write_spec({"hook.env": {"env": {"WEBHOOK": "hook_url"}}}, target)
+        bundle = json.dumps({"files": {"hook.env": {"WEBHOOK": "other"}}})
+        rc, out, err = self.run_receiver(
+            bundle.encode(), f"lab-secrets-receive {target}"
+        )
+        self.assertEqual(rc, 0, err)
+        self.assertNotIn("removed", out)
+        # The running system still uses app.env until the switch.
+        self.assertEqual(self.listing(), ["app.env", "hook.env"])
+        self.current.unlink()
+        self.current.symlink_to(target)
+        _, out, _ = self.run_receiver(bundle.encode())
+        self.assertIn("removed: app.env\n", out)
+        self.assertEqual(self.listing(), ["hook.env"])
+
+    def test_rejection_names_the_spec_it_checked(self):
+        target = self.fetched(self.make_system("2"))
+        self.write_spec({"hook.env": {"env": {"WEBHOOK": "hook_url"}}}, target)
+        err = self.assert_rejected(
+            self.bundle(), "1 undeclared file(s)", f"lab-secrets-receive {target}"
+        )
+        self.assertIn(f"checked against {target}/etc/lab-secrets/spec.json", err)
+        bundle = json.dumps({"files": {"hook.env": {"WEBHOOK": "x"}}})
+        err = self.assert_rejected(bundle.encode(), "missing file app.env")
+        self.assertIn(f"checked against {self.current}/etc/lab-secrets", err)
 
     def test_extra_file_rejected(self):
         err = self.assert_rejected(

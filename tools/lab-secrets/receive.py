@@ -2,9 +2,9 @@
 """Write this host's lab secrets from a bundle that fourth sends on stdin.
 
 Run as the forced command of the lab-secrets SSH key. docs/lab-secrets.md
-describes the bundle and what the receiver guarantees. Output reaches fourth's
-logs, so it only ever names files, variables, users and units, never values or
-anything else taken from the bundle.
+describes the request, the bundle and what the receiver guarantees. Output
+reaches fourth's logs, so it only ever names files, variables, users and units,
+never values or anything else taken from the bundle.
 """
 
 import argparse
@@ -15,14 +15,18 @@ import os
 import pwd
 import re
 import secrets
+import socket
 import stat
 import subprocess
 import sys
 
 COMMAND = "lab-secrets-receive"
 MAX_BUNDLE = 1024 * 1024
-# The module substitutes the host's spec; tests pass --spec instead.
-DEFAULT_SPEC = "@spec@"
+DEFAULT_STORE = "/nix/store"
+DEFAULT_CURRENT_SYSTEM = "/run/current-system"
+DEFAULT_PROFILE = "/nix/var/nix/profiles/system"
+DEFAULT_FETCH_ROOT = "/nix/var/nix/gcroots/lab-fetch-system"
+SPEC = "etc/lab-secrets/spec.json"
 DEFAULT_DIR = "/var/lib/lab-secrets"
 DEFAULT_SYSTEMCTL = "/run/current-system/sw/bin/systemctl"
 TEMP_PREFIX = ".lab-secrets-tmp-"
@@ -46,9 +50,59 @@ def no_duplicates(pairs):
     return dict(pairs)
 
 
+class BadRequest(Exception):
+    """The SSH command is not one the receiver accepts."""
+
+
+def spec_path(command, hostname, store, current_system, nominated):
+    """The spec comes from a Nix-built system on this host, never the caller.
+
+    Its variables, owners and units decide what runs as which user, so a caller
+    who could supply them could take over a service. Returns the spec's path
+    and whether it is the running system's.
+    """
+    words = command.split(" ")
+    if words[0] != COMMAND or len(words) > 2:
+        raise BadRequest("unsupported remote command")
+    if len(words) == 1:
+        system = current_system
+    else:
+        system = words[1]
+        pattern = (
+            re.escape(store)
+            + r"/[a-z0-9]{32}-nixos-system-"
+            + re.escape(hostname)
+            + r"-[A-Za-z0-9.+_-]+"
+        )
+        if not re.fullmatch(pattern, system):
+            raise BadRequest(
+                f"unsupported remote command (not a system path for {hostname})"
+            )
+        if not os.path.isdir(system):
+            raise Rejected(f"system {system} is not on this host")
+        # Any local user can add a store path with a matching name, so only a
+        # system that lab-fetch or a switch has vouched for is accepted.
+        if os.path.realpath(system) not in {os.path.realpath(p) for p in nominated}:
+            raise Rejected(
+                f"system {system} is not the running, profile or last fetched system"
+            )
+    path = os.path.join(system, SPEC)
+    if not os.path.isfile(path):
+        raise Rejected(f"{path} does not exist")
+    # A symlink could otherwise point the spec at a file someone else wrote.
+    if os.path.commonpath([os.path.realpath(path), os.path.realpath(store)]) != (
+        os.path.realpath(store)
+    ):
+        raise Rejected(f"{path} does not resolve inside {store}")
+    return path, len(words) == 1
+
+
 def load_spec(path):
-    with open(path, encoding="utf-8") as handle:
-        spec = json.load(handle)["files"]
+    try:
+        with open(path, encoding="utf-8") as handle:
+            spec = json.load(handle)["files"]
+    except (OSError, ValueError, KeyError, TypeError):
+        raise Rejected(f"cannot read {path}") from None
     for name, entry in spec.items():
         if not FILE_NAME.fullmatch(name):
             raise Rejected(f"spec has an invalid file name: {name}")
@@ -178,12 +232,26 @@ def remove_undeclared(dir_fd, declared):
     return removed
 
 
-def receive(spec_path, directory, systemctl, stdin, out, err):
-    if os.environ.get("SSH_ORIGINAL_COMMAND") != COMMAND:
-        print("unsupported remote command", file=err)
-        return 2
+def receive(
+    hostname, store, current_system, nominated, directory, systemctl, stdin, out, err
+):
     try:
-        spec = load_spec(spec_path)
+        path, running = spec_path(
+            os.environ.get("SSH_ORIGINAL_COMMAND", ""),
+            hostname,
+            store,
+            current_system,
+            [current_system, *nominated],
+        )
+    except BadRequest as bad:
+        print(bad, file=err)
+        return 2
+    except Rejected as rejected:
+        print(f"rejected: {rejected}", file=err)
+        print("nothing was written", file=err)
+        return 1
+    try:
+        spec = load_spec(path)
         files = read_bundle(stdin)
         validate(spec, files)
         try:
@@ -192,6 +260,9 @@ def receive(spec_path, directory, systemctl, stdin, out, err):
             raise Rejected(f"cannot open {directory} ({error.strerror})") from None
     except Rejected as rejected:
         print(f"rejected: {rejected}", file=err)
+        # The bundle comes from fourth's manifest, so a host whose system lags
+        # or leads that manifest shows up here as missing or undeclared names.
+        print(f"checked against {path}", file=err)
         print("nothing was written", file=err)
         return 1
 
@@ -221,8 +292,11 @@ def receive(spec_path, directory, systemctl, stdin, out, err):
         # them as unchanged and never restart their units.
         try:
             os.fsync(dir_fd)
-            for name in remove_undeclared(dir_fd, set(spec)):
-                print(f"removed: {name}", file=out)
+            # A push for a system not yet switched to leaves the running
+            # system's files, so a rolled-back switch still finds them.
+            if running:
+                for name in remove_undeclared(dir_fd, set(spec)):
+                    print(f"removed: {name}", file=out)
         except OSError as error:
             print(f"removing undeclared files failed ({error.strerror})", file=err)
             rc = 1
@@ -247,13 +321,20 @@ def receive(spec_path, directory, systemctl, stdin, out, err):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--spec", default=DEFAULT_SPEC)
+    parser.add_argument("--hostname", default=socket.gethostname())
+    parser.add_argument("--store", default=DEFAULT_STORE)
+    parser.add_argument("--current-system", default=DEFAULT_CURRENT_SYSTEM)
+    parser.add_argument("--profile", default=DEFAULT_PROFILE)
+    parser.add_argument("--fetch-root", default=DEFAULT_FETCH_ROOT)
     parser.add_argument("--dir", default=DEFAULT_DIR)
     parser.add_argument("--systemctl", default=DEFAULT_SYSTEMCTL)
     args = parser.parse_args()
     try:
         return receive(
-            args.spec,
+            args.hostname,
+            args.store,
+            args.current_system,
+            [args.profile, args.fetch_root],
             args.dir,
             args.systemctl,
             sys.stdin.buffer,

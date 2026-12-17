@@ -73,6 +73,13 @@ request unless those are exactly the hosts on its fixed list. It then sends
 each host the pinned
 `lab-switch <commit> <cache-name> <cache-key> <system-path>` request.
 
+Before the switches, hosts that declare lab secrets in the manifest at that
+commit get `lab-fetch` with the same arguments: the same checks and fetch,
+then a GC root at `/nix/var/nix/gcroots/lab-fetch-system`, then exit without
+switching or health checks. fourth then pushes those hosts
+the secrets their new system declares. [Lab secrets](lab-secrets.md#pushing-to-a-host)
+describes that step and how its failures are reported.
+
 The cache must retain known-good closures for rollback. Existing local NixOS
 generations remain available offline. Cachix's public cache also makes the
 runtime closure downloadable by others, so do not put runtime secrets in Nix
