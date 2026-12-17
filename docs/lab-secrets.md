@@ -123,8 +123,9 @@ fourth pushes in three ways:
   If the push command is missing or sudo refuses it, the deploy says so and
   switches without pushing.
 - **Timer.** fourth runs `/opt/lab-secrets/push` with no arguments on a
-  schedule. It reads the manifest from `main` and pushes every host that
-  declares a file with `lab-secrets-receive`. A host whose running system
+  schedule. It reads the manifest from `main` and pushes every host in it
+  with `lab-secrets-receive`. A host that declares no files gets an empty
+  bundle, so a file it no longer declares is still removed. A host whose running system
   declares different files or variables from `main` (after a merge that is
   not yet deployed, or after a switch that rolled back) rejects the whole
   bundle and gets nothing until the two agree. The rejection names the spec
@@ -148,11 +149,10 @@ Pushing for the new system before the switch has two consequences:
   reads that version until a push that matches the running system.
 
 A push for a named system removes no files, so a rolled-back switch still
-finds every file the old system declares. Files the running system does not
-declare are removed when it is activated (a switch, a rollback or a boot), by
-an activation script that takes the receiver's lock first. That covers a host
-whose last file was removed, which no push reaches any more. A push without a
-system path removes them too.
+finds every file the old system declares. Files no system uses any more are
+removed by the next push without a system path, which waits until the
+running system matches `main`. Removing them on activation instead would
+take them away from a switch that then rolls back.
 
 A host that runs a system from before `lab-fetch` and the receiver existed
 refuses `lab-fetch` and has no secrets key. Deploy the module to every host
