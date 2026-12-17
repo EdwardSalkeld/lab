@@ -2,7 +2,7 @@
 
 buildGo127Module {
   pname = "bbmb-server";
-  version = "v15";
+  version = "v16";
   inherit src;
   modRoot = "server";
   vendorHash = "sha256-rYKgzIdWdupmbag2pfHjTuJTG69ZAZWTWVLjsyYojHQ=";
