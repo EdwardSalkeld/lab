@@ -33,6 +33,26 @@ let
       --hostname ${lib.escapeShellArg config.networking.hostName}
   '';
 
+  # A host that stops declaring its last file gets no more pushes, so the
+  # switch, not the receiver, is what removes files the system no longer
+  # declares. The glob skips dotfiles, which are the receiver's temp files.
+  cleanup = pkgs.writeShellScript "lab-secrets-cleanup" ''
+    shopt -s nullglob
+    for path in ${dir}/*; do
+      [[ -f $path && ! -L $path ]] || continue
+      # "/" cannot be a file name; it keeps the pattern list non-empty.
+      case ''${path##*/} in
+        ${
+          lib.concatMapStringsSep " | " lib.escapeShellArg (builtins.attrNames cfg.files ++ [ "/" ])
+        }) ;;
+        *)
+          rm -f -- "$path"
+          echo "lab-secrets: removed ''${path##*/}, which this system does not declare"
+          ;;
+      esac
+    done
+  '';
+
   fileModule =
     { name, ... }:
     {
@@ -122,6 +142,17 @@ in
     };
 
     environment.etc."lab-secrets/spec.json".source = spec;
+
+    # Under the receiver's lock, so it never races a push that is writing.
+    # A push that holds the lock too long only delays the cleanup to the next
+    # activation; it must not fail the switch.
+    system.activationScripts.labSecretsCleanup.text = ''
+      if [[ -d ${dir} ]]; then
+        ${pkgs.util-linux}/bin/flock --wait 60 ${dir} ${cleanup} \
+          || echo "lab-secrets: cleanup skipped (lock busy or cleanup failed)" >&2
+      fi
+    '';
+
     environment.systemPackages = [ receiver ];
 
     # Kept apart from fourth's deploy key: that key cannot push secrets and
@@ -130,6 +161,9 @@ in
       key: ''restrict,command="${receiver}/bin/lab-secrets-receive" ${key}''
     ) cfg.authorizedKeys;
 
-    alcachofa.shellScripts = [ receiver ];
+    alcachofa.shellScripts = [
+      receiver
+      cleanup
+    ];
   };
 }

@@ -148,8 +148,11 @@ Pushing for the new system before the switch has two consequences:
   reads that version until a push that matches the running system.
 
 A push for a named system removes no files, so a rolled-back switch still
-finds every file the old system declares. Files no system uses any more are
-removed by the next push without a system path.
+finds every file the old system declares. Files the running system does not
+declare are removed when it is activated (a switch, a rollback or a boot), by
+an activation script that takes the receiver's lock first. That covers a host
+whose last file was removed, which no push reaches any more. A push without a
+system path removes them too.
 
 A host that runs a system from before `lab-fetch` and the receiver existed
 refuses `lab-fetch` and has no secrets key. Deploy the module to every host
