@@ -38,7 +38,7 @@ in
       User = "bbmb";
       Group = "bbmb";
       Environment = [ "CHATTING_CONFIG_DIR=/etc/chatting" ];
-      ExecStart = "${bbmbBin} --port=9876 --metrics-port=9877";
+      ExecStart = "${bbmbBin} --port=9876 --metrics-port=9877 --sync";
       WorkingDirectory = "/var/lib/bbmb";
       NoNewPrivileges = true;
       PrivateTmp = true;
