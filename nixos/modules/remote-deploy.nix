@@ -1,5 +1,7 @@
 # Lets fourth trigger a pinned switch of a CI-built system. The forced key has
 # no shell access and only accepts a commit and its expected output.
+# lab-fetch makes the same request without switching, so fourth can push the
+# secrets a system declares before the host switches to it (lab-secrets.nix).
 {
   config,
   lib,
@@ -28,7 +30,8 @@ let
     http_checks=(${postSwitchHttpChecks})
 
     read -r command sha cache_name cache_key expected_path extra <<<"''${SSH_ORIGINAL_COMMAND:-}"
-    if [[ "$command" != lab-switch || ! "$sha" =~ ^[0-9a-f]{40}$ ||
+    if [[ ( "$command" != lab-switch && "$command" != lab-fetch ) ||
+        ! "$sha" =~ ^[0-9a-f]{40}$ ||
         ! "$cache_name" =~ ^[a-z0-9][a-z0-9-]*$ ||
         ! "$cache_key" =~ ^[a-z0-9.-]+-1:[A-Za-z0-9+/=]+$ ||
         ! "$expected_path" =~ ^/nix/store/[a-z0-9]{32}-[A-Za-z0-9.+_-]+$ ||
@@ -120,7 +123,8 @@ let
 
     # Re-deploying an unchanged host only needs its health confirmed. The
     # profile must match too, or a reboot would bring back an older system.
-    if current="$(readlink -e /run/current-system)" &&
+    if [[ "$command" == lab-switch ]] &&
+        current="$(readlink -e /run/current-system)" &&
         [[ "$current" == "$expected_path" ]] &&
         profile="$(readlink -e /nix/var/nix/profiles/system)" &&
         [[ "$profile" == "$expected_path" ]]; then
@@ -163,6 +167,17 @@ let
     if ! "$nix_store" --realise "$expected_path" "''${nix_options[@]}"; then
       echo "could not fetch the complete CI-built closure for ${host}" >&2
       exit 1
+    fi
+    if [[ "$command" == lab-fetch ]]; then
+      # The root keeps the system until the push and switch that follow, and
+      # tells the secrets receiver that this path came from a checked commit.
+      if ! "$nix_store" --add-root /nix/var/nix/gcroots/lab-fetch-system --indirect \
+          --realise "$expected_path" --option builders "" --option max-jobs 0; then
+        echo "could not retain the fetched system on ${host}" >&2
+        exit 1
+      fi
+      echo "${host} has $expected_path"
+      exit 0
     fi
 
     # Capture the running system before nixos-rebuild can change the profile.
@@ -246,7 +261,7 @@ let
   '';
   remoteCommand = pkgs.writeShellScript "lab-remote-command" ''
     case "''${SSH_ORIGINAL_COMMAND:-}" in
-      lab-switch | lab-switch\ *)
+      lab-switch | lab-switch\ * | lab-fetch | lab-fetch\ *)
         exec ${labSwitch}
         ;;
       nix-gc)

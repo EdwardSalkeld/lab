@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Check fourth's fixed host allowlists and the nix-gc choices match the flake."""
+"""Check fourth's fixed host allowlists and the nix-gc choices match the flake.
+
+Also runs deploy/nix-switch.sh's secrets steps against stubbed ssh, git and sudo.
+"""
 
 import json
 import os
@@ -73,14 +76,27 @@ pairs = [f"{h}={store}{h}" for h in flake_hosts]
 with tempfile.TemporaryDirectory(prefix="check-host-lists-") as directory:
     temp = Path(directory)
     log = temp / "calls"
-    for name in ("ssh", "git"):
+    manifest = temp / "manifest.json"
+    stubs = {
+        "ssh": '[[ "$*" != *lab-fetch*kite* || -z "${TEST_FETCH_FAIL:-}" ]]',
+        "git": """case "$1" in
+  cat-file) [[ -n "${TEST_MANIFEST:-}" ]] ;;
+  show) cat "$TEST_MANIFEST" ;;
+esac""",
+        "sudo": """if [[ "$*" == *" -l "* ]]; then
+  [[ -z "${TEST_SUDO_REFUSE:-}" ]]
+else
+  [[ -z "${TEST_PUSH_FAIL:-}" ]]
+fi""",
+    }
+    for name, body in stubs.items():
         stub = temp / name
         stub.write_text(
-            f'#!/usr/bin/env bash\nprintf \'{name} %s\\n\' "$*" >> "$TEST_LOG"\n'
+            f'#!/usr/bin/env bash\nprintf \'{name} %s\\n\' "$*" >> "$TEST_LOG"\n{body}\n'
         )
         stub.chmod(0o755)
 
-    def run(script, command="", *args):
+    def run(script, command="", *args, **overrides):
         log.write_text("")
         result = subprocess.run(
             [root / "deploy" / script, *args],
@@ -90,12 +106,15 @@ with tempfile.TemporaryDirectory(prefix="check-host-lists-") as directory:
                 "TEST_LOG": str(log),
                 "ONWARD_SSH_KEY": "key",
                 "SSH_ORIGINAL_COMMAND": command,
+                **overrides,
             },
             capture_output=True,
             text=True,
         )
-        ssh = [line for line in log.read_text().splitlines() if line.startswith("ssh ")]
-        return result.returncode, ssh
+        calls = log.read_text().splitlines()
+        if overrides:
+            return result.returncode, calls
+        return result.returncode, [line for line in calls if line.startswith("ssh ")]
 
     rc, ssh = run("nix-switch.sh", " ".join([prefix, *reversed(pairs)]))
     check(rc == 0, f"nix-switch.sh rejected a request for every host: {rc}")
@@ -119,6 +138,96 @@ with tempfile.TemporaryDirectory(prefix="check-host-lists-") as directory:
     for case, request in refused.items():
         rc, ssh = run("nix-switch.sh", " ".join([prefix, *request]))
         check(rc == 2 and not ssh, f"nix-switch.sh accepted {case}: rc={rc} {ssh}")
+
+    # Hosts that declare secrets fetch their new system and get its secrets
+    # before any host switches. Nothing stops the switches.
+    request = " ".join([prefix, *pairs])
+    secret_hosts = flake_hosts[1::2]
+    manifest.write_text(
+        json.dumps(
+            {
+                host: {"files": {"a.env": {"env": {"A": "a"}}}}
+                if host in secret_hosts
+                else {"files": {}}
+                for host in flake_hosts
+            }
+        )
+    )
+    push = "sudo -n -u secrets /opt/lab-secrets/push --sha " + sha
+    sudo_check = "sudo -n -l -u secrets /opt/lab-secrets/push"
+
+    def fetches(calls):
+        return [re.findall(r"root@([^.]+)", c)[0] for c in calls if " lab-fetch " in c]
+
+    def switches(calls):
+        return [c for c in calls if " lab-switch " in c]
+
+    def targets(hosts):
+        return "".join(f" --target {h}={store}{h}" for h in hosts)
+
+    rc, calls = run("nix-switch.sh", request, TEST_MANIFEST=str(manifest))
+    check(
+        rc == 0
+        and [c for c in calls if not c.startswith("git ")]
+        == [
+            sudo_check,
+            *(c for c in calls if " lab-fetch " in c),
+            push + targets(secret_hosts),
+            *switches(calls),
+        ]
+        and fetches(calls) == secret_hosts
+        and len(switches(calls)) == len(fqdns)
+        and all(f" lab-fetch {sha} lab-cache " in c for c in calls if "fetch" in c),
+        f"nix-switch.sh did not fetch, push and then switch: rc={rc} {calls}",
+    )
+
+    rc, calls = run(
+        "nix-switch.sh", request, TEST_MANIFEST=str(manifest), TEST_FETCH_FAIL="1"
+    )
+    pushed = [h for h in secret_hosts if h != "kite"]
+    check(
+        rc == 1
+        and push + targets(pushed) in calls
+        and len(switches(calls)) == len(fqdns),
+        f"nix-switch.sh mishandled a failed fetch: rc={rc} {calls}",
+    )
+
+    rc, calls = run(
+        "nix-switch.sh", request, TEST_MANIFEST=str(manifest), TEST_PUSH_FAIL="1"
+    )
+    check(
+        rc == 1 and len(switches(calls)) == len(fqdns),
+        f"nix-switch.sh mishandled a failed push: rc={rc} {calls}",
+    )
+
+    rc, calls = run(
+        "nix-switch.sh", request, TEST_MANIFEST=str(manifest), TEST_SUDO_REFUSE="1"
+    )
+    check(
+        rc == 0
+        and not fetches(calls)
+        and not any(c.startswith(push) for c in calls)
+        and len(switches(calls)) == len(fqdns),
+        f"nix-switch.sh mishandled a missing push command: rc={rc} {calls}",
+    )
+
+    none_declared = temp / "none.json"
+    none_declared.write_text(json.dumps({h: {"files": {}} for h in flake_hosts}))
+    malformed = temp / "malformed.json"
+    malformed.write_text("[]")
+    for case, overrides, want_rc in (
+        ("no manifest", {"TEST_MANIFEST": ""}, 0),
+        ("no declared files", {"TEST_MANIFEST": str(none_declared)}, 0),
+        ("malformed manifest", {"TEST_MANIFEST": str(malformed)}, 1),
+    ):
+        rc, calls = run("nix-switch.sh", request, **overrides)
+        check(
+            rc == want_rc
+            and not any(c.startswith("sudo ") for c in calls)
+            and not fetches(calls)
+            and len(switches(calls)) == len(fqdns),
+            f"nix-switch.sh with {case}: rc={rc} {calls}",
+        )
 
     for fqdn in fqdns:
         host = fqdn.split(".", 1)[0]

@@ -188,6 +188,10 @@ a host when dispatching it; fourth runs `deploy/nix-gc-<host>.sh`, which asks
 the selected host to start its configured `nix-gc.service` and logs root
 filesystem usage before and after collection.
 
+The manually triggered `push-secrets` workflow also uses it: fourth runs
+`deploy/push-secrets.sh`, which pushes every host the lab secrets its running
+system declares (see [Lab secrets](../docs/lab-secrets.md)).
+
 CI builds and deploys whatever hosts the flake defines, but fourth only acts on
 the fixed host lists in `deploy/nix-switch.sh` and `deploy/nix-gc.sh`, since
 they are the boundary for what a CI request can reach. When adding or removing

@@ -40,6 +40,7 @@ test:
 	shellcheck $(SHELL_SCRIPTS)
 	scripts/check-terraform-plan-guard.sh
 	python3 -m unittest discover -s proxmox/luna/network-watchdog/tests
+	python3 -I -B -m unittest discover -s tools/lab-secrets
 	python3 scripts/check-ci-deploy.py
 	python3 scripts/check-host-lists.py
 	python3 scripts/check-kite-backups.py

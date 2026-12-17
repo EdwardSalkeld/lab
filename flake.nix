@@ -85,6 +85,7 @@
           modules = [
             sops-nix.nixosModules.sops
             ./nixos/modules/sops-hybrid-key.nix
+            ./nixos/modules/lab-secrets.nix
             ./nixos/modules/holding-page.nix
             ./nixos/modules/journal-logging.nix
           ]
@@ -176,6 +177,18 @@
                 python3 -m unittest discover -s ${./tools/network-arrivals} -v
                 touch "$out"
               '';
+
+          lab-secrets = pkgs.runCommand "lab-secrets-check" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+            export PYTHONDONTWRITEBYTECODE=1
+            python3 -I -B -m unittest discover -s ${./tools/lab-secrets} -v
+            touch "$out"
+          '';
+
+          secrets-manifest = import ./nixos/checks/secrets-manifest.nix {
+            inherit pkgs;
+            manifest = self.labSecretsManifest;
+            checkedIn = ./nixos/secrets-manifest.json;
+          };
 
           router-syslog =
             pkgs.runCommand "router-syslog-check"
@@ -293,6 +306,14 @@
                 touch "$out"
               '';
         };
+
+      # Names only, never values: fourth reads the checked-in copy,
+      # nixos/secrets-manifest.json, to decide what to send to each host.
+      labSecretsManifest = nixpkgs.lib.mapAttrs (_: host: {
+        files = nixpkgs.lib.mapAttrs (_: file: {
+          inherit (file) env;
+        }) host.config.alcachofa.labSecrets.files;
+      }) self.nixosConfigurations;
 
       nixosConfigurations = {
         partridge = mkHost "partridge" {

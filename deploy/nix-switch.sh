@@ -2,6 +2,8 @@
 # Run on the orchestrator (fourth) by /opt/deploy/run.sh.
 # SSHes each NixOS host as root; the forced command on the host's key runs the
 # pinned, cache-only switch. One failing host does not stop the others.
+# Hosts that declare lab secrets first fetch their new system and get its
+# secrets from /opt/lab-secrets/push (docs/lab-secrets.md).
 set -euo pipefail
 
 usage() {
@@ -61,8 +63,60 @@ if ! git merge-base --is-ancestor "$sha" HEAD; then
 fi
 
 KEY="${ONWARD_SSH_KEY:?dispatcher must set ONWARD_SSH_KEY}"
+PUSH=/opt/lab-secrets/push
 
 rc=0
+
+# A commit from before the manifest existed, or one where no host declares a
+# file, deploys exactly as it did before lab secrets.
+secret_hosts=()
+manifest_ref="$sha:nixos/secrets-manifest.json"
+if git cat-file -e "$manifest_ref" 2>/dev/null; then
+  if declared="$(git show "$manifest_ref" | python3 -I -c '
+import json, sys
+for host, entry in sorted(json.load(sys.stdin).items()):
+    if entry.get("files"):
+        print(host)
+')"; then
+    for h in "${HOSTS[@]}"; do
+      if grep -qx -- "${h%%.*}" <<<"$declared"; then
+        secret_hosts+=("$h")
+      fi
+    done
+  else
+    echo "could not read the secrets manifest at ${sha}; not pushing secrets" >&2
+    rc=1
+  fi
+fi
+
+# A failed fetch or push still lets the switch run: the host keeps its
+# current secrets, and lab-switch's health checks and rollback protect it.
+if (( ${#secret_hosts[@]} )); then
+  if ! sudo -n -l -u secrets "$PUSH" >/dev/null 2>&1; then
+    echo "${PUSH} is not installed or sudo refuses to run it as secrets;" \
+      "not pushing secrets for: ${secret_hosts[*]%%.*}" >&2
+  else
+    targets=()
+    for h in "${secret_hosts[@]}"; do
+      echo "==> fetch ${h} system for its secrets"
+      if ssh -n -i "${KEY}" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new \
+           "root@${h}" lab-fetch "$sha" "$cache_name" "$cache_key" "${PATHS[${h%%.*}]}"; then
+        targets+=(--target "${h%%.*}=${PATHS[${h%%.*}]}")
+      else
+        echo "    ${h} fetch FAILED; not pushing its secrets" >&2
+        rc=1
+      fi
+    done
+    if (( ${#targets[@]} )); then
+      echo "==> push secrets"
+      if ! sudo -n -u secrets "$PUSH" --sha "$sha" "${targets[@]}" </dev/null; then
+        echo "    secrets push FAILED" >&2
+        rc=1
+      fi
+    fi
+  fi
+fi
+
 for h in "${HOSTS[@]}"; do
   echo "==> switch ${h} to ${sha}"
   if ssh -i "${KEY}" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new \
