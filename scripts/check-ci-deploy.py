@@ -21,7 +21,8 @@ context = json.loads(
         "--json",
         f"{root}#nixosConfigurations.partridge.config.users.users.root.openssh.authorizedKeys.keys",
         "--apply",
-        "keys: builtins.getContext (builtins.head keys)",
+        # Root also has the lab-secrets receiver's key, so pick by comment.
+        'keys: builtins.getContext (builtins.head (builtins.filter (k: builtins.match ".* fourth-deploy" k != null) keys))',
     )
 )
 remote_drv = next(iter(context))
