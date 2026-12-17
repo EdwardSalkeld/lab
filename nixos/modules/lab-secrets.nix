@@ -97,7 +97,10 @@ in
     };
     authorizedKeys = lib.mkOption {
       type = lib.types.listOf lib.types.str;
-      default = [ ];
+      # From /var/lib/lab-secrets/creds/secrets_ed25519.pub on fourth.
+      default = [
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFuAwgYc8dp9HdJ/DHjr8j7ICpx+ASSkrI6iru+F23OV fourth-secrets"
+      ];
       description = "Keys that may run only the secrets receiver as root.";
     };
   };
