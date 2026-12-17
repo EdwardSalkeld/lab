@@ -85,6 +85,13 @@
     openFirewall = false;
   };
 
+  # Dummy values from the store, to test fourth's push end to end. Remove
+  # once this host's real secrets move to lab-secrets.
+  alcachofa.labSecrets.files.test.env = {
+    TEST_ALPHA = "test_alpha";
+    TEST_SHARED = "test_shared";
+  };
+
   alcachofa.remoteDeploy.postSwitchHealthchecks = [
     "alloy.service"
     "nginx.service"
