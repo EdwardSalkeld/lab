@@ -18,7 +18,7 @@
 
   # Navidrome, webhooks and the landing page each have their own certificate,
   # all issued over DNS-01 with this token.
-  alcachofa.webTls.cloudflareTokenSopsFile = ./secrets/acme-cloudflare.yaml;
+  alcachofa.webTls.cloudflareTokenStoreKey = "falcon_acme_cloudflare_token";
 
   networking = {
     hostName = "falcon";
@@ -83,13 +83,6 @@
     enabledCollectors = [ "systemd" ];
     extraFlags = [ "--collector.systemd.enable-restarts-metrics" ];
     openFirewall = false;
-  };
-
-  # Dummy values from the store, to test fourth's push end to end. Remove
-  # once this host's real secrets move to lab-secrets.
-  alcachofa.labSecrets.files.test.env = {
-    TEST_ALPHA = "test_alpha";
-    TEST_SHARED = "test_shared";
   };
 
   alcachofa.remoteDeploy.postSwitchHealthchecks = [

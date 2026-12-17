@@ -27,7 +27,7 @@ in
     defaults.email = "edsalkeld@fastmail.com";
     certs.${certHost} = {
       dnsProvider = "cloudflare";
-      environmentFile = config.sops.templates."acme-cloudflare.env".path;
+      environmentFile = config.alcachofa.webTls.environmentFile;
       extraDomainNames = [
         workerDomain
         handlerDomain

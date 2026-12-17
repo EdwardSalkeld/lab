@@ -11,7 +11,7 @@ in
 {
   security.acme.certs.${domain} = {
     dnsProvider = "cloudflare";
-    environmentFile = config.sops.templates."acme-cloudflare.env".path;
+    environmentFile = config.alcachofa.webTls.environmentFile;
     group = "nginx";
   };
 
