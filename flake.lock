@@ -3,16 +3,16 @@
     "bbmb": {
       "flake": false,
       "locked": {
-        "lastModified": 1791993036,
-        "narHash": "sha256-+jNzNVciOht5Pvb8ApfIZpjUTr9icReQe0OG3A8r96g=",
+        "lastModified": 1797511965,
+        "narHash": "sha256-InSZ4Hyv2yfQdtzp7ZQHZ98Re3s7f3cMoG4Qhm1Syvw=",
         "owner": "EdwardSalkeld",
         "repo": "bbmb",
-        "rev": "e1f0e62d64d2afb9ff9855adb687f7051c6f5b22",
+        "rev": "af4b8945369c7133eea1a1445f953bfb80ce7730",
         "type": "github"
       },
       "original": {
         "owner": "EdwardSalkeld",
-        "ref": "v10",
+        "ref": "v17",
         "repo": "bbmb",
         "type": "github"
       }
@@ -22,16 +22,16 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1797070086,
-        "narHash": "sha256-ZZF2UFB2rA8ogpwwxdQg7PdbMABEBnUP/aWgbZz8ToE=",
+        "lastModified": 1797520755,
+        "narHash": "sha256-D9brgIHOBZQwQkuTj/VqfE1lGHXAH7CKN9+HRNcF8Ow=",
         "owner": "EdwardSalkeld",
         "repo": "chatting",
-        "rev": "e301eae9be89ef5a6860ade82790d3a38af86e7b",
+        "rev": "e37018ce8e394352e840e24d782e3b1e1d567b25",
         "type": "github"
       },
       "original": {
         "owner": "EdwardSalkeld",
-        "ref": "v0.1.886",
+        "ref": "v0.1.900",
         "repo": "chatting",
         "type": "github"
       }

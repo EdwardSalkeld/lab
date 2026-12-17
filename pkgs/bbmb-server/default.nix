@@ -2,10 +2,10 @@
 
 buildGo127Module {
   pname = "bbmb-server";
-  version = "v10";
+  version = "v17";
   inherit src;
   modRoot = "server";
-  vendorHash = null;
+  vendorHash = "sha256-rYKgzIdWdupmbag2pfHjTuJTG69ZAZWTWVLjsyYojHQ=";
   subPackages = [ "." ];
   doCheck = false;
   # Upstream bbmb requires Go 1.27.

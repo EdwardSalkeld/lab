@@ -44,6 +44,7 @@ in
         resolver 100.100.100.100 valid=60s;
         set $webhooks_upstream magpie.ts.alcachofa.faith;
         if ($request_method != POST) { return 405; }
+        client_max_body_size 1m;
         limit_req zone=webhook_ingress burst=20 nodelay;
         proxy_ssl_name ${domain};
         proxy_ssl_server_name on;

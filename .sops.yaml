@@ -1,3 +1,7 @@
+# Each host's files go to the three personal keys and that host.
+# scripts/sops-hybrid-rekey.sh sets these values to hybrid (age1pq1)
+# recipients and re-encrypts every file; docs/sops-hybrid-keys.md is the
+# runbook.
 keys:
   - &edward_m1 "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGW8YuC9dt9wq2LptMHCfrg8n5l0nGUAd227vWCbqKUD"
   - &edward_mac "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDzhdCoWE/CiY3laW9R/I5UEhQs7krz8ur8OOg7su5MJ"
