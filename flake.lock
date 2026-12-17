@@ -3,16 +3,16 @@
     "bbmb": {
       "flake": false,
       "locked": {
-        "lastModified": 1797441328,
-        "narHash": "sha256-WBguyirTo94yCh6QyAY8v0xwo10bhbA1R4g8Z3cW3vM=",
+        "lastModified": 1797511965,
+        "narHash": "sha256-InSZ4Hyv2yfQdtzp7ZQHZ98Re3s7f3cMoG4Qhm1Syvw=",
         "owner": "EdwardSalkeld",
         "repo": "bbmb",
-        "rev": "cda2e5bafa8d4a4bdfdaabf3f9090fa2b380cb33",
+        "rev": "af4b8945369c7133eea1a1445f953bfb80ce7730",
         "type": "github"
       },
       "original": {
         "owner": "EdwardSalkeld",
-        "ref": "v16",
+        "ref": "v17",
         "repo": "bbmb",
         "type": "github"
       }
