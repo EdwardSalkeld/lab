@@ -1,7 +1,6 @@
 {
   config,
   pkgs,
-  lib,
   ...
 }:
 
@@ -22,21 +21,12 @@
 #        sudo mkfs.ext4 -L dockerdata /dev/sdX
 #   3. In Forgejo (code.alcachofa.faith) → Site admin → Actions → Runners →
 #      "Create new runner", copy the registration token.
-#   4. Encrypt it into ./secrets/forgejo-runner.json (see the .example file):
-#        sops nixos/hosts/magpie/secrets/forgejo-runner.json
+#   4. Put it in the secrets store as magpie_forgejo_runner_token.
 #   5. Merge → the deploy mounts /var/lib/docker on the CI disk, starts Docker,
 #      and the runner registers itself against Forgejo.
-#
-# Everything below is gated on that secret existing, so merging this module
-# before step 4 is a no-op (the lab auto-deploys on merge; a runner wired to a
-# missing sops secret would otherwise fail activation).
 
-let
-  tokenSopsFile = ./secrets/forgejo-runner.json;
-  runnerEnabled = builtins.pathExists tokenSopsFile;
-in
 {
-  config = lib.mkIf runnerEnabled {
+  config = {
     # Docker exists solely to back the runner. Its data-root, /var/lib/docker,
     # is mounted on the dedicated magpie-ci disk (hardware-configuration.nix) so
     # CI image/layer churn stays off magpie's OS root.
@@ -45,15 +35,9 @@ in
     # evaluation; pin the maintained line instead of whitelisting a stale one.
     virtualisation.docker.package = pkgs.docker_29;
 
-    # The module consumes the registration token as an *env file* (TOKEN=...),
-    # not a raw value, so render it through a sops template (as chatting does).
-    sops.secrets."forgejo-runner/token" = {
-      sopsFile = tokenSopsFile;
-      key = "token";
-    };
-    sops.templates."forgejo-runner.env".content = ''
-      TOKEN=${config.sops.placeholder."forgejo-runner/token"}
-    '';
+    # The module takes the registration token as an env file (TOKEN=...). It
+    # is read only when the runner registers, so a new one needs no restart.
+    alcachofa.labSecrets.files."forgejo-runner.env".env.TOKEN = "magpie_forgejo_runner_token";
 
     services.gitea-actions-runner = {
       # forgejo-runner is the Forgejo-native fork; it ships an `act_runner`
@@ -63,7 +47,7 @@ in
         enable = true;
         name = "magpie";
         url = "https://code.alcachofa.faith";
-        tokenFile = config.sops.templates."forgejo-runner.env".path;
+        tokenFile = config.alcachofa.labSecrets.files."forgejo-runner.env".path;
         # Map the runs-on labels private repos will use onto Docker images. The
         # node images bundle bash/git/nodejs, which most actions assume. The
         # runner re-registers automatically when these change; tune per project.
