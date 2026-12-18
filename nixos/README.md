@@ -283,21 +283,20 @@ addresses, with `scram-sha-256` passwords:
 | `billy_ro` | `scheduler`, `exercise_tracker` | chatting worker on `magpie` | Magpie's tailnet address, LAN | `partridge/postgres-readonly.nix` |
 | `scheduler_writer` | `scheduler` | none at present | tailnet | `partridge/scheduler-db.nix` |
 
-MCM's database URL is built in `nixos/hosts/kite/mcm.nix` from the
-`alcachofa.kite.mcm.databaseHost` option and the role's password. The password
-is held in two sops files that must contain the same value:
+MCM's database URL is set in `nixos/hosts/kite/mcm.nix` from the
+`alcachofa.kite.mcm.databaseHost` option, without a password. MCM gets the
+role's password as `PGPASSWORD` from the secrets store's `mcm_db_password`
+(see [`docs/lab-secrets.md`](../docs/lab-secrets.md)). Partridge still sets the
+role's password from a sops file, which must hold the same value:
 
 ```text
 nixos/hosts/partridge/secrets/mcm-db.yaml
-nixos/hosts/kite/secrets/mcm-db.yaml
 ```
 
-`mcm-db-setup.service` on Partridge sets the role's password from the first at
-every switch, and Kite renders the second into the MCM services' environment
-file. To rotate it, change Partridge's file and deploy, then change Kite's file
-and deploy. MCM cannot reach its database between the two deploys. A single
-deploy switches Kite before Partridge, so Kite's health checks would fail
-against the old password.
+`mcm-db-setup.service` on Partridge sets the role's password from that file at
+every switch. To rotate it, change Partridge's file and deploy, then change
+`mcm_db_password` in the store and push. MCM cannot reach its database between
+the two.
 
 The chatting worker on Magpie gets the host from `OCTOPUS_PG_HOST` in
 `nixos/hosts/magpie/chatting.nix`; its `billy_ro` password is in
@@ -332,8 +331,8 @@ sudo restic-partridge-postgres snapshots
 ## Kite Data Backups
 
 Kite owns the off-site archive for its data disk. Native NixOS Restic archives
-`/data/full` to the existing Backblaze B2 repository using the encrypted
-`nixos/hosts/kite/secrets/kite-backup.yaml` credentials imported from Fourth. This
+`/data/full` to the existing Backblaze B2 repository, with credentials that
+fourth pushes from the secrets store to `/var/lib/lab-secrets/kite-backup.env`. This
 implements the off-site part of [house#120](https://github.com/brokensbone/house/issues/120).
 Fourth remains outside Lab control and continues to pull the local recovery
 copy itself; Kite never opens a connection to Fourth.

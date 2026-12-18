@@ -10,7 +10,7 @@ in
 {
   imports = [ ../../modules/web-tls.nix ];
 
-  alcachofa.webTls.cloudflareTokenSopsFile = ./secrets/acme-cloudflare.yaml;
+  alcachofa.webTls.cloudflareTokenStoreKey = "kite_acme_cloudflare_token";
 
   # Do not trust the whole Tailnet interface: both applications must be reached
   # through Nginx, whether the client is on the LAN or reaches Kite via Falcon.

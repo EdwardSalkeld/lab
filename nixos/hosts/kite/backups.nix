@@ -7,7 +7,7 @@
 
 let
   cfg = config.alcachofa.kite.backups;
-  environmentFile = config.sops.templates."kite-backup-restic.env".path;
+  environmentFile = config.alcachofa.labSecrets.files."kite-backup.env".path;
   # Preserve the existing archive identity used by Fourth's Docker container.
   # This is a logical dataset name; journal logs still identify the real host.
   archiveHost = "docker";
@@ -37,36 +37,11 @@ in
       backupComplete
     ];
 
-    sops.secrets = {
-      "kite-backup/restic_repository" = {
-        sopsFile = ./secrets/kite-backup.yaml;
-        key = "restic_repository";
-      };
-      "kite-backup/restic_password" = {
-        sopsFile = ./secrets/kite-backup.yaml;
-        key = "restic_password";
-      };
-      "kite-backup/b2_account_id" = {
-        sopsFile = ./secrets/kite-backup.yaml;
-        key = "b2_account_id";
-      };
-      "kite-backup/b2_account_key" = {
-        sopsFile = ./secrets/kite-backup.yaml;
-        key = "b2_account_key";
-      };
-    };
-
-    sops.templates."kite-backup-restic.env" = {
-      owner = "root";
-      group = "root";
-      mode = "0400";
-      content = ''
-        RESTIC_REPOSITORY=${config.sops.placeholder."kite-backup/restic_repository"}
-        RESTIC_PASSWORD=${config.sops.placeholder."kite-backup/restic_password"}
-        B2_ACCOUNT_ID=${config.sops.placeholder."kite-backup/b2_account_id"}
-        B2_ACCOUNT_KEY=${config.sops.placeholder."kite-backup/b2_account_key"}
-      '';
-    };
+    # The restic jobs read this when their timers start them, so a new value
+    # needs no restart.
+    # One store entry of RESTIC_REPOSITORY, RESTIC_PASSWORD, B2_ACCOUNT_ID
+    # and B2_ACCOUNT_KEY lines.
+    alcachofa.labSecrets.files."kite-backup.env".content = "kite_backup_env";
 
     # Fourth remains responsible for pulling the local recovery copy. This
     # module only moves the independent /data/full off-site archive to Kite.

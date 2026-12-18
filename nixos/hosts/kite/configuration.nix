@@ -131,13 +131,6 @@
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAbd34g7lWe3qsntjGhdgLVFSSdh9BvrFDTqlNADdZvD edward@fourth"
   ];
 
-  # Dummy values from the store, to test fourth's push end to end. Remove
-  # once this host's real secrets move to lab-secrets.
-  alcachofa.labSecrets.files.test.env = {
-    TEST_BETA = "test_beta";
-    TEST_SHARED = "test_shared";
-  };
-
   alcachofa.remoteDeploy.postSwitchHealthchecks = [
     "jellyfin.service"
     "navidrome.service"

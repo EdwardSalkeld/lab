@@ -7,8 +7,13 @@
 
 let
   cfg = config.alcachofa.kite.mcm;
-  # Keep the existing Wantlist-named state and SOPS entries in place. Renaming
-  # these would require moving persistent data and re-encrypting credentials.
+  mcmUnits = [
+    "mcm-migrate.service"
+    "mcm-api.service"
+    "mcm-worker.service"
+  ];
+  # Keep the existing Wantlist-named state in place. Renaming it would require
+  # moving persistent data.
   common = {
     after = [
       "data.mount"
@@ -46,9 +51,16 @@ let
       MCM_FILM_ROOT = cfg.filmRoot;
       MCM_WORKSPACE_ROOT = cfg.workspaceRoot;
       MCM_WATCHDIR_PATH = cfg.importInbox;
+      # libpq takes the password from PGPASSWORD in mcm.env, so the URL holds
+      # none and the store keeps the password as the one value Partridge uses.
+      MCM_DATABASE_URL = "postgresql+psycopg://wantlist@${cfg.databaseHost}:5432/wantlist?connect_timeout=10";
+      MCM_TRANSMISSION_SSH_KEY = config.alcachofa.labSecrets.files."mcm-transmission-ssh-key".path;
     };
     serviceConfig = {
-      EnvironmentFile = config.sops.templates."mcm.env".path;
+      EnvironmentFile = [
+        config.alcachofa.labSecrets.files."mcm-db.env".path
+        config.alcachofa.labSecrets.files."mcm.env".path
+      ];
       User = "edward";
       Group = "data";
       SupplementaryGroups = [ "media" ];
@@ -111,128 +123,27 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    sops.secrets = {
-      # Must match nixos/hosts/partridge/secrets/mcm-db.yaml, which sets the
-      # role's password on the database host.
-      "mcm/db_password" = {
-        sopsFile = ./secrets/mcm-db.yaml;
-        key = "password";
-        owner = "edward";
-        group = "data";
-        mode = "0400";
-      };
-      "mcm/navidrome_password" = {
-        sopsFile = ./secrets/mcm-navidrome.yaml;
-        key = "password";
-        owner = "edward";
-        group = "data";
-        mode = "0400";
-      };
-      "wantlist/spotify_client_id" = {
-        sopsFile = ./secrets/wantlist.yaml;
-        key = "spotify_client_id";
-        owner = "edward";
-        group = "data";
-        mode = "0400";
-      };
-      "wantlist/spotify_client_secret" = {
-        sopsFile = ./secrets/wantlist.yaml;
-        key = "spotify_client_secret";
-        owner = "edward";
-        group = "data";
-        mode = "0400";
-      };
-      "wantlist/spotify_redirect_uri" = {
-        sopsFile = ./secrets/wantlist.yaml;
-        key = "spotify_redirect_uri";
-        owner = "edward";
-        group = "data";
-        mode = "0400";
-      };
-      "wantlist/transmission_rpc_url" = {
-        sopsFile = ./secrets/wantlist.yaml;
-        key = "transmission_rpc_url";
-        owner = "edward";
-        group = "data";
-        mode = "0400";
-      };
-      "wantlist/transmission_user" = {
-        sopsFile = ./secrets/wantlist.yaml;
-        key = "transmission_user";
-        owner = "edward";
-        group = "data";
-        mode = "0400";
-      };
-      "wantlist/transmission_password" = {
-        sopsFile = ./secrets/wantlist.yaml;
-        key = "transmission_password";
-        owner = "edward";
-        group = "data";
-        mode = "0400";
-      };
-      "wantlist/transmission_ssh_host" = {
-        sopsFile = ./secrets/wantlist.yaml;
-        key = "transmission_ssh_host";
-        owner = "edward";
-        group = "data";
-        mode = "0400";
-      };
-      "wantlist/transmission_ssh_user" = {
-        sopsFile = ./secrets/wantlist.yaml;
-        key = "transmission_ssh_user";
-        owner = "edward";
-        group = "data";
-        mode = "0400";
-      };
-      "wantlist/transmission_ssh_key" = {
-        sopsFile = ./secrets/wantlist.yaml;
-        key = "transmission_ssh_key";
-        owner = "edward";
-        group = "data";
-        mode = "0400";
-      };
-      "wantlist/notification_webhook_url" = {
-        sopsFile = ./secrets/wantlist.yaml;
-        key = "notification_webhook_url";
-        owner = "edward";
-        group = "data";
-        mode = "0400";
-      };
-      "wantlist/typesafe_api_key" = {
-        sopsFile = ./secrets/wantlist.yaml;
-        key = "typesafe_api_key";
-        owner = "edward";
-        group = "data";
-        mode = "0400";
-      };
+    # systemd reads these as root before it starts the service, so only the
+    # key, which rsync opens as edward, needs to be edward's.
+    alcachofa.labSecrets.files."mcm-db.env" = {
+      # Must match the role's password on Partridge (mcm-db.nix).
+      env.PGPASSWORD = "mcm_db_password";
+      restartUnits = mcmUnits;
     };
-    sops.templates."mcm.env" = {
-      # The rendered file's path does not change when its values do.
-      restartUnits = [
-        "mcm-migrate.service"
-        "mcm-api.service"
-        "mcm-worker.service"
-      ];
+    # One store entry of VAR=value lines, so the many settings MCM needs are
+    # one value to edit: the MCM_NAVIDROME_PASSWORD, MCM_SPOTIFY_*,
+    # MCM_TRANSMISSION_* (except the key), MCM_NOTIFICATION_WEBHOOK_URL and
+    # MCM_TYPESAFE_API_KEY settings.
+    alcachofa.labSecrets.files."mcm.env" = {
+      content = "kite_mcm_env";
+      restartUnits = mcmUnits;
+    };
+    # The worker passes it to each rsync it starts, so a new key needs no
+    # restart.
+    alcachofa.labSecrets.files."mcm-transmission-ssh-key" = {
+      content = "kite_transmission_ssh_key";
       owner = "edward";
       group = "data";
-      mode = "0400";
-      content = ''
-        MCM_DATABASE_URL=postgresql+psycopg://wantlist:${
-          config.sops.placeholder."mcm/db_password"
-        }@${cfg.databaseHost}:5432/wantlist?connect_timeout=10
-        MCM_NAVIDROME_PASSWORD=${config.sops.placeholder."mcm/navidrome_password"}
-        MCM_SPOTIFY_CLIENT_ID=${config.sops.placeholder."wantlist/spotify_client_id"}
-        MCM_SPOTIFY_CLIENT_SECRET=${config.sops.placeholder."wantlist/spotify_client_secret"}
-        MCM_SPOTIFY_REDIRECT_URI=${config.sops.placeholder."wantlist/spotify_redirect_uri"}
-        MCM_TRANSMISSION_RPC_URL=${config.sops.placeholder."wantlist/transmission_rpc_url"}
-        MCM_TRANSMISSION_USER=${config.sops.placeholder."wantlist/transmission_user"}
-        MCM_TRANSMISSION_PASSWORD=${config.sops.placeholder."wantlist/transmission_password"}
-        MCM_TRANSMISSION_SSH_HOST=${config.sops.placeholder."wantlist/transmission_ssh_host"}
-        MCM_TRANSMISSION_SSH_USER=${config.sops.placeholder."wantlist/transmission_ssh_user"}
-        MCM_TRANSMISSION_SSH_KEY=${config.sops.secrets."wantlist/transmission_ssh_key".path}
-        MCM_NOTIFICATION_WEBHOOK_URL=${config.sops.placeholder."wantlist/notification_webhook_url"}
-        MCM_TYPESAFE_API_KEY=${config.sops.placeholder."wantlist/typesafe_api_key"}
-      '';
     };
 
     systemd.tmpfiles.rules = [

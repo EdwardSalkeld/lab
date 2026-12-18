@@ -71,6 +71,11 @@ lacks one: the store usually drops it, and OpenSSH will not read a private
 key without it. The value may span lines but must not contain a carriage
 return or NUL, or be only whitespace.
 
+A `content` file can also hold a whole env file, so a service with many
+settings has one entry in the store rather than one per variable. The receiver
+does not check the lines of a `content` file, so a value in it follows
+systemd's own quoting rules and may be quoted.
+
 ## The manifest
 
 [`nixos/secrets-manifest.json`](../nixos/secrets-manifest.json) lists, for
