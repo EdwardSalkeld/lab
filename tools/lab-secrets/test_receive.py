@@ -434,6 +434,16 @@ class ReceiveTest(unittest.TestCase):
         self.assertIn("removed: .lab-secrets-tmp-0123456789abcdef\n", out)
         self.assertEqual(self.listing(), ["app.env", "hook.env", "subdir"])
 
+    def test_empty_bundle_clears_a_host_that_declares_nothing(self):
+        # fourth's timer sends this to a host whose last file was removed.
+        self.write_spec({})
+        (self.dir / "retired.env").write_text("OLD=sentinel\n")
+        rc, out, err = self.run_receiver(b'{"files": {}}')
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(out, "removed: retired.env\n")
+        self.assertEqual(self.listing(), [])
+        self.assertEqual(self.restarts(), [])
+
     def test_symlinks_not_followed(self):
         outside = self.root / "outside"
         outside.write_text("keep\n")
