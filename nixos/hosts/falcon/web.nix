@@ -12,7 +12,7 @@ in
   # the name resolves to a tailnet address no ACME server can reach.
   security.acme.certs.${falconTailnetDomain} = {
     dnsProvider = "cloudflare";
-    environmentFile = config.sops.templates."acme-cloudflare.env".path;
+    environmentFile = config.alcachofa.webTls.environmentFile;
     group = "nginx";
   };
 

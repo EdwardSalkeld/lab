@@ -18,7 +18,7 @@ in
     acceptTerms = true;
     certs.${partridgeInternalDomain} = {
       dnsProvider = "cloudflare";
-      environmentFile = config.sops.templates."acme-cloudflare.env".path;
+      environmentFile = config.alcachofa.webTls.environmentFile;
       extraDomainNames = [ partridgeTailnetDomain ];
       group = "nginx";
     };
