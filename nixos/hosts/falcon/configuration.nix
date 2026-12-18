@@ -123,6 +123,11 @@
     dates = "weekly";
     options = "--delete-older-than 14d";
   };
+  # Falcon skips lab-base, so it needs its own copy of this: without the
+  # client's terminfo entry, readline scrolls long input lines instead of
+  # wrapping them.
+  environment.enableAllTerminfo = true;
+
   environment.systemPackages = with pkgs; [
     curl
     git
