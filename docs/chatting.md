@@ -16,8 +16,9 @@ Lab deploys Chatting on `magpie`:
 - `nixos/hosts/magpie/chatting.nix` defines the systemd units.
 - `nixos/hosts/magpie/chatting-config.nix` renders `/etc/chatting/handler.json`
   and `/etc/chatting/worker.json`.
-- `nixos/hosts/magpie/chatting-secrets.nix` renders the secret env files with
-  sops-nix. Config refers to secrets by env-var name (the `*_env` keys).
+- `nixos/hosts/magpie/chatting-secrets.nix` declares the secret env files that
+  fourth pushes from the secrets store (see [lab-secrets](lab-secrets.md)).
+  Config refers to secrets by env-var name (the `*_env` keys).
 
 Chatting publishes a `v0.1.<n>` release for each commit on its `main` that
 passes CI, and its `.github/workflows/open-lab-deploy-pr.yml` then opens a lab

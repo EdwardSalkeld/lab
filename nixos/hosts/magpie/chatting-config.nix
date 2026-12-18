@@ -8,7 +8,7 @@
 # service.
 #
 # Secrets are intentionally absent: the handler references them by env-var name
-# (the *_env fields); sops-nix renders the actual values into the env files the
+# (the *_env fields); fourth pushes the actual values into the env files the
 # services load (see chatting-secrets.nix).
 #
 # Schedules are no longer here either — they live in the handler DB, managed

@@ -18,9 +18,10 @@ shell with:
 sudo sed -n 's/^LEDGER_UI_PASSWORD=//p' /var/lib/spend-ledger-secrets/credentials.env
 ```
 
-The ingestion token is stored separately in SOPS-encrypted
-`nixos/hosts/magpie/secrets/chatting-ledger.json`, shared between Partridge and
-the Chatting handler on Magpie. The token in the local credentials file is a
+The ingestion token is stored separately. Partridge reads it from
+SOPS-encrypted `nixos/hosts/magpie/secrets/chatting-ledger.json`; the Chatting
+handler on Magpie reads it from `CHATTING_LEDGER_INGEST_TOKEN` in the secrets
+store's `magpie_chatting_handler_env`. The two must hold the same value. The token in the local credentials file is a
 fallback and is overridden by the rendered SOPS environment file. Do not paste
 credentials into chat or source control. Back up the local credentials file
 securely if the browser password needs to survive a host rebuild; if it is lost,

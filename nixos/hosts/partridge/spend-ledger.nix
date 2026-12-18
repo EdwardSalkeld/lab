@@ -12,6 +12,8 @@ let
   credentials = "/var/lib/spend-ledger-secrets/credentials.env";
 in
 {
+  # Magpie's chatting handler holds the same token, in the secrets store's
+  # magpie_chatting_handler_env.
   sops.secrets."spend-ledger/ingest-token" = {
     sopsFile = ../magpie/secrets/chatting-ledger.json;
     key = "ledger_ingest_token";

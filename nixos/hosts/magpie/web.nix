@@ -14,7 +14,7 @@ in
 {
   imports = [ ../../modules/web-tls.nix ];
 
-  alcachofa.webTls.cloudflareTokenSopsFile = ./secrets/acme-cloudflare.yaml;
+  alcachofa.webTls.cloudflareTokenStoreKey = "magpie_acme_cloudflare_token";
 
   # 80 carries the forceSSL redirect only; DNS-01 never needs it inbound.
   networking.firewall.allowedTCPPorts = [

@@ -83,7 +83,7 @@ in
         "HOME=/var/lib/handler"
         "CHATTING_CONFIG_DIR=/etc/chatting"
       ];
-      EnvironmentFile = config.sops.templates."chatting-handler.env".path;
+      EnvironmentFile = config.alcachofa.labSecrets.files."chatting-handler.env".path;
       ExecStart = "${handlerBin} --config ${handlerConfigPath}";
       WorkingDirectory = "/var/lib/handler";
       NoNewPrivileges = true;
@@ -183,7 +183,7 @@ in
         # take the host from here and only the credentials from their store.
         "OCTOPUS_PG_HOST=postgres.alcachofa.faith"
       ];
-      EnvironmentFile = config.sops.templates."chatting-worker.env".path;
+      EnvironmentFile = config.alcachofa.labSecrets.files."chatting-worker.env".path;
       ExecStart = "${workerBin} --config ${workerConfigPath}";
       # Supervisors own running executors and reconnect to the next manager.
       # A worker restart must signal only the manager, not its whole cgroup.
