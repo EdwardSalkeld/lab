@@ -21,8 +21,8 @@ in
   # lives on Partridge. Postgres already listens on all interfaces (see
   # scheduler-db.nix) — this adds the login role, its pg_hba rules and a password.
   # The role OWNS its database so the app can run its own Alembic migrations.
-  # The password is the sops secret below; Kite holds the same value in its own
-  # sops file (nixos/hosts/kite/secrets/mcm-db.yaml).
+  # The password is the sops secret below; Kite gets the same value from the
+  # secrets store as mcm_db_password (kite/mcm.nix).
   sops.secrets."mcm-db/password" = {
     sopsFile = ./secrets/mcm-db.yaml;
     key = "password";

@@ -7,6 +7,11 @@
 
 let
   cfg = config.alcachofa.kite.mcm;
+  mcmUnits = [
+    "mcm-migrate.service"
+    "mcm-api.service"
+    "mcm-worker.service"
+  ];
   # Keep the existing Wantlist-named state and SOPS entries in place. Renaming
   # these would require moving persistent data and re-encrypting credentials.
   common = {
@@ -46,9 +51,17 @@ let
       MCM_FILM_ROOT = cfg.filmRoot;
       MCM_WORKSPACE_ROOT = cfg.workspaceRoot;
       MCM_WATCHDIR_PATH = cfg.importInbox;
+      # libpq takes the password from PGPASSWORD in mcm-db.env, so the URL
+      # holds none and the store keeps the password as the one value Partridge
+      # will also use.
+      MCM_DATABASE_URL = "postgresql+psycopg://wantlist@${cfg.databaseHost}:5432/wantlist?connect_timeout=10";
+      MCM_TRANSMISSION_SSH_KEY = config.alcachofa.labSecrets.files."mcm-transmission-ssh-key".path;
     };
     serviceConfig = {
-      EnvironmentFile = config.sops.templates."mcm.env".path;
+      EnvironmentFile = [
+        config.alcachofa.labSecrets.files."mcm-db.env".path
+        config.sops.templates."mcm.env".path
+      ];
       User = "edward";
       Group = "data";
       SupplementaryGroups = [ "media" ];
@@ -111,16 +124,21 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    # systemd reads this as root before it starts the service. The key is
+    # edward's because rsync opens it as edward, once per transfer, so a new
+    # key needs no restart.
+    alcachofa.labSecrets.files."mcm-db.env" = {
+      # Must match the role's password on Partridge (mcm-db.nix).
+      env.PGPASSWORD = "mcm_db_password";
+      restartUnits = mcmUnits;
+    };
+    alcachofa.labSecrets.files."mcm-transmission-ssh-key" = {
+      content = "kite_transmission_ssh_key";
+      owner = "edward";
+      group = "data";
+    };
+
     sops.secrets = {
-      # Must match nixos/hosts/partridge/secrets/mcm-db.yaml, which sets the
-      # role's password on the database host.
-      "mcm/db_password" = {
-        sopsFile = ./secrets/mcm-db.yaml;
-        key = "password";
-        owner = "edward";
-        group = "data";
-        mode = "0400";
-      };
       "mcm/navidrome_password" = {
         sopsFile = ./secrets/mcm-navidrome.yaml;
         key = "password";
@@ -184,13 +202,6 @@ in
         group = "data";
         mode = "0400";
       };
-      "wantlist/transmission_ssh_key" = {
-        sopsFile = ./secrets/wantlist.yaml;
-        key = "transmission_ssh_key";
-        owner = "edward";
-        group = "data";
-        mode = "0400";
-      };
       "wantlist/notification_webhook_url" = {
         sopsFile = ./secrets/wantlist.yaml;
         key = "notification_webhook_url";
@@ -208,18 +219,11 @@ in
     };
     sops.templates."mcm.env" = {
       # The rendered file's path does not change when its values do.
-      restartUnits = [
-        "mcm-migrate.service"
-        "mcm-api.service"
-        "mcm-worker.service"
-      ];
+      restartUnits = mcmUnits;
       owner = "edward";
       group = "data";
       mode = "0400";
       content = ''
-        MCM_DATABASE_URL=postgresql+psycopg://wantlist:${
-          config.sops.placeholder."mcm/db_password"
-        }@${cfg.databaseHost}:5432/wantlist?connect_timeout=10
         MCM_NAVIDROME_PASSWORD=${config.sops.placeholder."mcm/navidrome_password"}
         MCM_SPOTIFY_CLIENT_ID=${config.sops.placeholder."wantlist/spotify_client_id"}
         MCM_SPOTIFY_CLIENT_SECRET=${config.sops.placeholder."wantlist/spotify_client_secret"}
@@ -229,7 +233,6 @@ in
         MCM_TRANSMISSION_PASSWORD=${config.sops.placeholder."wantlist/transmission_password"}
         MCM_TRANSMISSION_SSH_HOST=${config.sops.placeholder."wantlist/transmission_ssh_host"}
         MCM_TRANSMISSION_SSH_USER=${config.sops.placeholder."wantlist/transmission_ssh_user"}
-        MCM_TRANSMISSION_SSH_KEY=${config.sops.secrets."wantlist/transmission_ssh_key".path}
         MCM_NOTIFICATION_WEBHOOK_URL=${config.sops.placeholder."wantlist/notification_webhook_url"}
         MCM_TYPESAFE_API_KEY=${config.sops.placeholder."wantlist/typesafe_api_key"}
       '';
