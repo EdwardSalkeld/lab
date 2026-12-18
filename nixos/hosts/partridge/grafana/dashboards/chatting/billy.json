@@ -600,6 +600,63 @@
       ]
     },
     {
+      "id": 28,
+      "type": "timeseries",
+      "title": "Time until weekly quota reset",
+      "description": "Time until the weekly reset reported by Codex; gaps indicate missing or stale readings. Sudden jumps show when the reported reset changes.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "fdp9rmnopl3wgf"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 16
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "h",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "fdp9rmnopl3wgf"
+          },
+          "editorMode": "code",
+          "expr": "clamp_min(chatting_codex_quota_reset_timestamp_seconds{job=\"chatting-worker\",window_minutes=\"10080\"} - time(), 0) / 3600 and on(job,instance) (time() - chatting_codex_quota_snapshot_timestamp_seconds{job=\"chatting-worker\"} < 180)",
+          "instant": false,
+          "range": true,
+          "legendFormat": "Hours to weekly reset",
+          "refId": "A"
+        }
+      ]
+    },
+    {
       "datasource": {
         "type": "prometheus",
         "uid": "fdp9rmnopl3wgf"
@@ -627,7 +684,7 @@
         "h": 4,
         "w": 5,
         "x": 0,
-        "y": 16
+        "y": 24
       },
       "id": 7,
       "options": {
@@ -697,7 +754,7 @@
         "h": 4,
         "w": 5,
         "x": 5,
-        "y": 16
+        "y": 24
       },
       "id": 3,
       "options": {
@@ -767,7 +824,7 @@
         "h": 4,
         "w": 5,
         "x": 10,
-        "y": 16
+        "y": 24
       },
       "id": 2,
       "options": {
@@ -837,7 +894,7 @@
         "h": 4,
         "w": 5,
         "x": 15,
-        "y": 16
+        "y": 24
       },
       "id": 8,
       "options": {
@@ -906,7 +963,7 @@
         "h": 4,
         "w": 4,
         "x": 20,
-        "y": 16
+        "y": 24
       },
       "id": 4,
       "options": {
@@ -1013,7 +1070,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 20
+        "y": 28
       },
       "id": 1,
       "options": {
@@ -1117,7 +1174,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 20
+        "y": 28
       },
       "id": 6,
       "options": {
