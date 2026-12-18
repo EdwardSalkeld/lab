@@ -3,7 +3,6 @@
 
 import json
 from pathlib import Path
-import re
 import subprocess
 
 root = Path(__file__).resolve().parents[1]
@@ -24,6 +23,7 @@ data = json.loads(
       unit = cfg.systemd.services.restic-backups-kite-full.unitConfig;
       bind = cfg.systemd.services.restic-backups-kite-full.serviceConfig.BindReadOnlyPaths;
       pruneGuard = cfg.systemd.services.restic-backups-kite-full-prune.unitConfig.ConditionPathExists;
+      secrets = cfg.alcachofa.labSecrets.files."kite-backup.env".content;
     }
     """,
         ],
@@ -63,10 +63,6 @@ for job, calendar in (
     (data["check"], "Wed *-*-* 05:15:00 Europe/London"),
 ):
     assert job["timerConfig"]["OnCalendar"] == calendar
-    assert job["environmentFile"] == "/run/secrets/rendered/kite-backup-restic.env"
-secret = (root / "nixos/hosts/kite/secrets/kite-backup.yaml").read_text()
-for key in ("restic_repository", "restic_password", "b2_account_id", "b2_account_key"):
-    assert re.search(rf"^{key}: ENC\[AES256_GCM,", secret, re.M), key
-print(
-    "Kite backup continuity, encrypted credentials, mount and retention guards passed"
-)
+    assert job["environmentFile"] == "/var/lib/lab-secrets/kite-backup.env"
+assert data["secrets"] == "kite_backup_env"
+print("Kite backup continuity, credentials, mount and retention guards passed")
