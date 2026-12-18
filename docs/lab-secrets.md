@@ -1,6 +1,6 @@
 # Lab secrets
 
-Hosts can receive secrets as env files that fourth pushes over SSH, instead of
+Hosts can receive secrets as files that fourth pushes over SSH, instead of
 decrypting them from the repo. The host side is
 [`nixos/modules/lab-secrets.nix`](../nixos/modules/lab-secrets.nix), in every
 host's configuration. A host declares only names: which files it wants, which
@@ -31,10 +31,23 @@ systemd.services.app.serviceConfig.EnvironmentFile =
   config.alcachofa.labSecrets.files."app.env".path;
 ```
 
+A secret that spans lines, such as a private key, gets a file of its own.
+`content` names its secret in the store, and the file holds the value as it
+is:
+
+```nix
+alcachofa.labSecrets.files."app-ssh-key" = {
+  content = "app_ssh_key";
+  owner = "app";
+};
+```
+
 - The file name matches `^[a-z0-9][a-z0-9.-]*$` and is written to
   `/var/lib/lab-secrets/<name>`; `path` gives that for consumers.
+- A file sets exactly one of `env` and `content`.
 - `env` maps each variable (`^[A-Z_][A-Z0-9_]*$`) to the name of its secret in
-  the store (`^[a-z][a-z0-9_]*$`). It must not be empty.
+  the store (`^[a-z][a-z0-9_]*$`).
+- `content` is the name of one secret in the store (`^[a-z][a-z0-9_]*$`).
 - `mode` matches `^0[0-7]{3}$`.
 - `restartUnits` are try-restarted when the file's contents, owner, group or
   mode change; a unit that is not running stays stopped.
@@ -53,11 +66,16 @@ with the value unquoted and exactly as received. systemd's `EnvironmentFile=`
 gives quotes, backslashes and leading or trailing whitespace a meaning of
 their own, so the receiver rejects values that contain them.
 
+A `content` file holds its value exactly, plus a final newline if the value
+lacks one: the store usually drops it, and OpenSSH will not read a private
+key without it. The value may span lines but must not contain a carriage
+return or NUL, or be only whitespace.
+
 ## The manifest
 
 [`nixos/secrets-manifest.json`](../nixos/secrets-manifest.json) lists, for
 every host in the flake, the files it declares and each file's variables and
-store keys. fourth reads it to decide which secrets to send to which host: from
+store keys (`env`), or its one store key (`content`). fourth reads it to decide which secrets to send to which host: from
 the deployed commit during a deploy, and from the head of `main` otherwise. It
 is generated from the flake output `labSecretsManifest`:
 
@@ -101,11 +119,12 @@ builds, puts a system on that list.
 The bundle:
 
 ```json
-{"files": {"app.env": {"API_TOKEN": "...", "DB_PASSWORD": "..."}}}
+{"files": {"app.env": {"API_TOKEN": "...", "DB_PASSWORD": "..."}, "app-ssh-key": "..."}}
 ```
 
 The bundle names every file the spec declares, each with exactly its declared
-variables, so a file is always written whole.
+variables or, for a `content` file, its value as a string, so a file is always
+written whole.
 
 fourth pushes in three ways:
 
@@ -175,9 +194,11 @@ command passes it the host's name.
   held to the same store rule.
 - It reads at most 1 MiB. It checks the whole bundle before writing anything:
   valid UTF-8 JSON with no repeated keys, exactly the declared files, exactly
-  the declared variables in each, every value a string with no newline,
-  carriage return, NUL, backslash or quote and no leading or trailing
-  whitespace, and every owner and group present on the host. Any failure
+  the declared variables in each env file, every variable's value a string
+  with no newline, carriage return, NUL, backslash or quote and no leading or
+  trailing whitespace, every `content` file's value a string with no carriage
+  return or NUL that is not only whitespace, and every owner and group present
+  on the host. Any failure
   exits 1 and writes nothing.
 - It holds an exclusive lock on `/var/lib/lab-secrets` while it writes, so
   two pushes to the same host run one after the other.

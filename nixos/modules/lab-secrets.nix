@@ -1,5 +1,6 @@
-# Env files of secrets that fourth pushes to the host over SSH. The host only
-# declares names; the values never pass through Nix or the store.
+# Files of secrets that fourth pushes to the host over SSH: env files, or one
+# secret as the whole file. The host only declares names; the values never
+# pass through Nix or the store.
 # docs/lab-secrets.md describes the bundle and nixos/secrets-manifest.json.
 {
   config,
@@ -20,6 +21,7 @@ let
       files = lib.mapAttrs (_: file: {
         inherit (file)
           env
+          content
           owner
           group
           mode
@@ -39,7 +41,13 @@ let
       options = {
         env = lib.mkOption {
           type = lib.types.attrsOf lib.types.str;
+          default = { };
           description = "Environment variable name to the name of its secret in the store.";
+        };
+        content = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          description = "Name of a secret in the store to write as the whole file, for values that span lines, such as a private key. Set this or env, not both.";
         };
         owner = lib.mkOption {
           type = lib.types.str;
@@ -75,8 +83,12 @@ let
         message = "alcachofa.labSecrets.files: \"${name}\" must match ^[a-z0-9][a-z0-9.-]*$.";
       }
       {
-        assertion = file.env != { };
-        message = "alcachofa.labSecrets.files.${name}.env must name at least one variable.";
+        assertion = (file.env != { }) != (file.content != null);
+        message = "alcachofa.labSecrets.files.${name} must set either env or content.";
+      }
+      {
+        assertion = file.content == null || matches "[a-z][a-z0-9_]*" file.content;
+        message = "alcachofa.labSecrets.files.${name}.content \"${toString file.content}\" must match ^[a-z][a-z0-9_]*$.";
       }
       {
         assertion = matches "0[0-7]{3}" file.mode;
@@ -93,7 +105,7 @@ in
     files = lib.mkOption {
       type = lib.types.attrsOf (lib.types.submodule fileModule);
       default = { };
-      description = "Env files fourth writes under ${dir}, keyed by file name.";
+      description = "Files fourth writes under ${dir}, keyed by file name.";
     };
     authorizedKeys = lib.mkOption {
       type = lib.types.listOf lib.types.str;

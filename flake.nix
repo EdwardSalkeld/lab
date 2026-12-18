@@ -310,9 +310,9 @@
       # Names only, never values: fourth reads the checked-in copy,
       # nixos/secrets-manifest.json, to decide what to send to each host.
       labSecretsManifest = nixpkgs.lib.mapAttrs (_: host: {
-        files = nixpkgs.lib.mapAttrs (_: file: {
-          inherit (file) env;
-        }) host.config.alcachofa.labSecrets.files;
+        files = nixpkgs.lib.mapAttrs (
+          _: file: if file.content != null then { inherit (file) content; } else { inherit (file) env; }
+        ) host.config.alcachofa.labSecrets.files;
       }) self.nixosConfigurations;
 
       nixosConfigurations = {
