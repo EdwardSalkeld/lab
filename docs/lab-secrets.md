@@ -177,6 +177,12 @@ A host that runs a system from before `lab-fetch` and the receiver existed
 refuses `lab-fetch` and has no secrets key. Deploy the module to every host
 before any host declares a file, or that deploy reports failure.
 
+`content` files need the same care. A receiver from before them rejects a
+spec that declares one, and so does a push on fourth from before them. Install
+the current push on fourth and deploy the receiver to a host before that host
+declares a `content` file. Otherwise the deploy that adds it reports failure,
+and the host gets none of its files until a push after the switch.
+
 The receiver restarts units before it exits, so slow restarts count towards
 fourth's SSH timeout for that host.
 
