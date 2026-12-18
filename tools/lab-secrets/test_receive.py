@@ -444,6 +444,75 @@ class ReceiveTest(unittest.TestCase):
         self.assertEqual(self.listing(), [])
         self.assertEqual(self.restarts(), [])
 
+    def with_key_file(self):
+        self.write_spec(
+            {
+                "hook.env": {"env": {"WEBHOOK": "hook_url"}},
+                "id-key": {
+                    "env": {},
+                    "content": "ssh_key",
+                    "mode": "0440",
+                    "restartUnits": ["app.service"],
+                },
+            }
+        )
+        return {"hook.env": {"WEBHOOK": VALUES["WEBHOOK"]}}
+
+    def key_bundle(self, key):
+        files = self.with_key_file()
+        files["id-key"] = key
+        return json.dumps({"files": files}).encode()
+
+    def test_content_file_written_whole_with_a_final_newline(self):
+        key = "-----BEGIN sentinel KEY-----\nsentinel body\n-----END sentinel KEY-----"
+        rc, out, err = self.run_receiver(self.key_bundle(key))
+        self.assertEqual(rc, 0, err)
+        self.assertEqual((self.dir / "id-key").read_text(), key + "\n")
+        mode = stat.S_IMODE((self.dir / "id-key").stat().st_mode)
+        self.assertEqual(mode, 0o440)
+        self.assertIn("id-key: changed\n", out)
+        self.assertEqual(self.restarts(), ["try-restart -- app.service"])
+
+    def test_content_file_final_newline_not_doubled(self):
+        self.run_receiver(self.key_bundle("sentinel\n"))
+        self.assertEqual((self.dir / "id-key").read_text(), "sentinel\n")
+        self.log.unlink()
+        rc, out, _ = self.run_receiver(self.key_bundle("sentinel"))
+        self.assertEqual(rc, 0)
+        self.assertIn("id-key: unchanged\n", out)
+        self.assertEqual(self.restarts(), [])
+
+    def test_bad_content_rejected(self):
+        cases = {
+            "sentinel\r\nmore": "id-key: has a carriage return or NUL",
+            "sentinel\0": "id-key: has a carriage return or NUL",
+            "": "id-key: is empty",
+            " \n\t": "id-key: is empty",
+            5: "id-key: must be a string",
+            None: "id-key: must be a string",
+        }
+        for bad, reason in cases.items():
+            with self.subTest(bad=bad):
+                self.assert_rejected(self.key_bundle(bad), reason)
+        self.assert_rejected(
+            self.key_bundle({"KEY": "sentinel"}), "id-key: must be a string"
+        )
+
+    def test_env_file_given_a_string_rejected(self):
+        files = self.with_key_file()
+        files["hook.env"] = "sentinel"
+        files["id-key"] = "x"
+        self.assert_rejected(
+            json.dumps({"files": files}).encode(), "hook.env: must be an object"
+        )
+
+    def test_spec_with_content_and_variables_rejected(self):
+        self.write_spec({"id-key": {"env": {"X": "x"}, "content": "ssh_key"}})
+        self.assert_rejected(
+            json.dumps({"files": {"id-key": "x"}}).encode(),
+            "spec gives id-key both content and variables",
+        )
+
     def test_symlinks_not_followed(self):
         outside = self.root / "outside"
         outside.write_text("keep\n")

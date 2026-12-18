@@ -34,6 +34,9 @@ TEMP_PREFIX = ".lab-secrets-tmp-"
 FILE_NAME = re.compile(r"[a-z0-9][a-z0-9.-]*")
 VAR_NAME = re.compile(r"[A-Z_][A-Z0-9_]*")
 BAD_CHARS = ("\n", "\r", "\0")
+# A content file may span lines, but a carriage return would break a key that
+# OpenSSH reads, and a NUL is never part of a text secret.
+BAD_CONTENT_CHARS = ("\r", "\0")
 # systemd's EnvironmentFile= unquotes, unescapes and trims unquoted values, and
 # a trailing backslash joins the next line (and its secret) onto this one.
 UNSAFE_CHARS = ("\\", '"', "'")
@@ -106,9 +109,17 @@ def load_spec(path):
     for name, entry in spec.items():
         if not FILE_NAME.fullmatch(name):
             raise Rejected(f"spec has an invalid file name: {name}")
-        if not entry["env"] or not all(VAR_NAME.fullmatch(v) for v in entry["env"]):
+        if is_content(entry):
+            if entry["env"]:
+                raise Rejected(f"spec gives {name} both content and variables")
+        elif not entry["env"] or not all(VAR_NAME.fullmatch(v) for v in entry["env"]):
             raise Rejected(f"spec has invalid variables for {name}")
     return spec
+
+
+def is_content(entry):
+    # Specs built before content files existed have no "content" key.
+    return entry.get("content") is not None
 
 
 def read_bundle(stream):
@@ -142,6 +153,14 @@ def validate(spec, files):
     problems = compare_names("file", "", set(spec), set(files))
     for name in sorted(set(spec) & set(files)):
         values = files[name]
+        if is_content(spec[name]):
+            if not isinstance(values, str):
+                problems.append(f"{name}: must be a string")
+            elif any(char in values for char in BAD_CONTENT_CHARS):
+                problems.append(f"{name}: has a carriage return or NUL")
+            elif not values.strip():
+                problems.append(f"{name}: is empty")
+            continue
         if not isinstance(values, dict):
             problems.append(f"{name}: must be an object of variables")
             continue
@@ -171,7 +190,11 @@ def validate(spec, files):
         raise Rejected("; ".join(problems))
 
 
-def render(values):
+def render(entry, values):
+    if is_content(entry):
+        # Store values usually lose their final newline, and OpenSSH will not
+        # read a private key without one.
+        return (values if values.endswith("\n") else values + "\n").encode()
     return "".join(f"{var}={values[var]}\n" for var in sorted(values)).encode()
 
 
@@ -273,7 +296,7 @@ def receive(
         fcntl.flock(dir_fd, fcntl.LOCK_EX)
         for name in sorted(spec):
             entry = spec[name]
-            content = render(files[name])
+            content = render(entry, files[name])
             uid = pwd.getpwnam(entry["owner"]).pw_uid
             gid = grp.getgrnam(entry["group"]).gr_gid
             mode = int(entry["mode"], 8)
