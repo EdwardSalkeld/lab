@@ -256,17 +256,17 @@
         "nixpkgs": "nixpkgs_5"
       },
       "locked": {
-        "lastModified": 1796336583,
-        "narHash": "sha256-xm+Zebx0axS8jgdb376PZFADsV3li8XBAVim+yAO6YY=",
+        "lastModified": 1797404331,
+        "narHash": "sha256-m8T7sONi5expZrZApowbrLkJbt9L15wpTKfDrdtk7Fo=",
         "owner": "EdwardSalkeld",
         "repo": "spend-ledger",
-        "rev": "d98c3fe3eed8bffd2afcd0082a0711ad71c13b0f",
+        "rev": "424d91f8984b77a0d58d8bd17178d6106b74efa1",
         "type": "github"
       },
       "original": {
         "owner": "EdwardSalkeld",
         "repo": "spend-ledger",
-        "rev": "d98c3fe3eed8bffd2afcd0082a0711ad71c13b0f",
+        "rev": "424d91f8984b77a0d58d8bd17178d6106b74efa1",
         "type": "github"
       }
     }
