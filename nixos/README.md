@@ -331,8 +331,9 @@ sudo restic-partridge-postgres snapshots
 ## Kite Data Backups
 
 Kite owns the off-site archive for its data disk. Native NixOS Restic archives
-`/data/full` to the existing Backblaze B2 repository using the encrypted
-`nixos/hosts/kite/secrets/kite-backup.yaml` credentials imported from Fourth. This
+`/data/full` to the existing Backblaze B2 repository, with credentials that
+fourth pushes from the secrets store's `kite_backup_env` to
+`/var/lib/lab-secrets/kite-backup.env`. This
 implements the off-site part of [house#120](https://github.com/brokensbone/house/issues/120).
 Fourth remains outside Lab control and continues to pull the local recovery
 copy itself; Kite never opens a connection to Fourth.
