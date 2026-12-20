@@ -5,8 +5,8 @@
 
   # Keep the complete journal in Loki and bound the copy on each VM's root disk.
   alcachofa.journalToLoki.enable = lib.mkDefault true;
-  services.journald.extraConfig = ''
-    SystemMaxUse=500M
-    SystemMaxFileSize=64M
-  '';
+  services.journald.settings.Journal = {
+    SystemMaxUse = "500M";
+    SystemMaxFileSize = "64M";
+  };
 }
