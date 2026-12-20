@@ -22,16 +22,16 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1797581252,
-        "narHash": "sha256-PBocXEq7I9PfxBlZ2jOQ7nGnrOMg69e2pVfrhMQ72GA=",
+        "lastModified": 1797614944,
+        "narHash": "sha256-gzT2f3+bgg1upgMky5YhAF4bA2NBH7pISiN8yrQboXs=",
         "owner": "EdwardSalkeld",
         "repo": "chatting",
-        "rev": "3d4cffc073726373435f3f313f6baf2da27c6989",
+        "rev": "2f1b79052c7716bee5380410636564131c27f540",
         "type": "github"
       },
       "original": {
         "owner": "EdwardSalkeld",
-        "ref": "v0.1.906",
+        "ref": "v0.1.910",
         "repo": "chatting",
         "type": "github"
       }
