@@ -13,6 +13,7 @@
     ./linear-export.nix
     ./octopus-dl.nix
     ./network-arrivals.nix
+    ./caaga.nix
     ./opnsense-exporter.nix
     ./postgres-backup.nix
     ./postgres-readonly.nix
