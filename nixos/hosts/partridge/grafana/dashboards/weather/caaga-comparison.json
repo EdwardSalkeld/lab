@@ -16,13 +16,154 @@
   "refresh": "1h",
   "panels": [
     {
+      "id": 8,
+      "title": "Cumulative rainfall · January to December",
+      "description": "One line per year, aligned by month and day. Each starts counting on 1 January. Missing totals are excluded, so incomplete years show a minimum. The current year stops at the last recorded day.",
+      "type": "xychart",
+      "datasource": {
+        "type": "postgres",
+        "uid": "caaga-postgres"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 11
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "caaga-postgres"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "WITH running AS (\n    SELECT local_date, to_char(local_date, 'YYYY') AS yr, rain_mm,\n           sum(rain_mm) OVER (PARTITION BY extract(year FROM local_date) ORDER BY local_date) AS total\n    FROM daily_weather\n)\nSELECT (extract(epoch FROM (make_date(2000, extract(month FROM local_date)::int,\n       extract(day FROM local_date)::int)::timestamp + interval '12 hours')) * 1000)::double precision AS \"Date\",\n       yr AS \"Year\", CASE WHEN rain_mm IS NOT NULL THEN total::double precision END AS \"Recorded\"\nFROM running\nWHERE $__timeFilter(local_date::timestamp AT TIME ZONE 'Europe/London')\nORDER BY 1, 2"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "suffix:mm",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "show": "lines",
+            "lineWidth": 2,
+            "fillOpacity": 0
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^Date"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "time:MMM D"
+              },
+              {
+                "id": "custom.axisLabel",
+                "value": "Calendar date"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^[0-9]{4}$"
+            },
+            "properties": [
+              {
+                "id": "min",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "Year",
+            "rowField": "Date",
+            "valueField": "Recorded",
+            "emptyValue": "null"
+          }
+        }
+      ],
+      "options": {
+        "mapping": "auto",
+        "series": [
+          {
+            "x": {
+              "matcher": {
+                "id": "byName",
+                "options": "Date\\Year"
+              }
+            }
+          }
+        ],
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "title": "Rain by the same date",
+      "description": "From 1 January through the latest recorded rain date in the selection, capped at yesterday. Includes earlier months even if the range starts midyear. Incomplete totals are minimums. A leap-day cutoff uses 28 February in non-leap years.",
+      "type": "table",
+      "datasource": {
+        "type": "postgres",
+        "uid": "caaga-postgres"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 11
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "caaga-postgres"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "WITH selected AS (\n    SELECT DISTINCT extract(year FROM local_date)::int AS yr,\n           max(local_date) FILTER (WHERE rain_mm IS NOT NULL) OVER () AS cutoff\n    FROM daily_weather\n    WHERE $__timeFilter(local_date::timestamp AT TIME ZONE 'Europe/London')\n), periods AS (\n    SELECT yr, make_date(yr, 1, 1) AS start_day,\n           (cutoff - make_interval(years => extract(year FROM cutoff)::int - yr))::date AS end_day\n    FROM selected WHERE cutoff IS NOT NULL AND yr <= extract(year FROM cutoff)\n)\nSELECT to_char(end_day, 'DD Mon YYYY') AS \"Through\",\n       sum(rain_mm)::double precision AS \"Rain (mm)\",\n       count(rain_mm) || '/' || (end_day - start_day + 1) AS \"Days\"\nFROM periods LEFT JOIN daily_weather ON local_date BETWEEN start_day AND end_day\nGROUP BY start_day, end_day ORDER BY end_day DESC"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
       "id": 1,
       "title": "Recorded rainfall · minimum if incomplete",
       "type": "barchart",
       "description": "Sum of available daily rain totals. Missing days can hide additional rain. See the monthly table for coverage.",
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 11,
         "w": 12,
         "h": 9
       },
@@ -88,7 +229,7 @@
       "description": "Average daily maximum temperature. Uses available days in the selected range. Partial months may be biased. See the coverage table below.",
       "gridPos": {
         "x": 12,
-        "y": 0,
+        "y": 11,
         "w": 12,
         "h": 9
       },
@@ -154,7 +295,7 @@
       "description": "Average daily minimum temperature. Uses available days in the selected range. Partial months may be biased. See the coverage table below.",
       "gridPos": {
         "x": 0,
-        "y": 9,
+        "y": 20,
         "w": 12,
         "h": 9
       },
@@ -215,12 +356,12 @@
     },
     {
       "id": 4,
-      "title": "Confirmed frost days · minimum if incomplete",
+      "title": "Recorded air frost days · below 0 °C",
       "type": "barchart",
-      "description": "A recorded air temperature below 0 °C confirms frost. Zero is shown only with full coverage. A blank means unknown. See the monthly table for details.",
+      "description": "The air sensor cannot confirm ground frost. Clear, calm nights can bring ground frost even at 0–4 °C. See the monthly table for these cool days. Counts are minimums with missing data.",
       "gridPos": {
         "x": 12,
-        "y": 9,
+        "y": 20,
         "w": 12,
         "h": 9
       },
@@ -286,7 +427,7 @@
       "description": "Average of daily mean wind speeds. Uses available days in the selected range. Partial months may be biased. See the coverage table below.",
       "gridPos": {
         "x": 0,
-        "y": 18,
+        "y": 29,
         "w": 12,
         "h": 9
       },
@@ -352,7 +493,7 @@
       "description": "Average of daily humidity values. Uses available days in the selected range. Partial months may be biased. See the coverage table below.",
       "gridPos": {
         "x": 12,
-        "y": 18,
+        "y": 29,
         "w": 12,
         "h": 9
       },
@@ -415,10 +556,10 @@
       "id": 7,
       "type": "table",
       "title": "Was there frost? · Monthly evidence and coverage",
-      "description": "Air frost means a recorded low below 0 °C. Incomplete months show confirmed events only. Day counts cover the selected range and are compared with the full calendar month.",
+      "description": "Air frost means a recorded low below 0 °C. Incomplete months show confirmed events only. Day counts cover the selected range and are compared with the full calendar month. Lows 0–4 °C counts days in the possible ground frost range, not confirmed ground frost.",
       "gridPos": {
         "x": 0,
-        "y": 27,
+        "y": 38,
         "w": 24,
         "h": 10
       },
@@ -468,7 +609,7 @@
           "rawQuery": true,
           "editorMode": "code",
           "format": "table",
-          "rawSql": "WITH days AS (\n    SELECT *, archived OR readings = expected_readings AS eligible\n    FROM daily_weather\n    WHERE $__timeFilter(local_date::timestamp AT TIME ZONE 'Europe/London')\n), monthly AS (\n    SELECT to_char(local_date, 'YYYY-MM') AS month,\n           extract(day FROM date_trunc('month', min(local_date)::timestamp) + interval '1 month - 1 day')::int AS total,\n           count(*) FILTER (WHERE min_temperature_c < 0) AS frosts,\n           count(min_temperature_c) FILTER (WHERE eligible) AS lows,\n           count(max_temperature_c) FILTER (WHERE eligible) AS highs,\n           count(rain_mm) AS rain_days, sum(rain_mm) AS rain,\n           count(mean_wind_mph) FILTER (WHERE eligible) AS wind,\n           count(humidity_pct) FILTER (WHERE eligible) AS humidity\n    FROM days GROUP BY 1\n)\nSELECT month AS \"Month\",\n       CASE WHEN frosts > 0 THEN 'Yes · ' || CASE WHEN lows < total THEN 'at least ' ELSE '' END || frosts || CASE WHEN frosts = 1 THEN ' day' ELSE ' days' END\n            WHEN lows = total THEN 'No'\n            WHEN lows = 0 THEN 'Unknown · no lows'\n            ELSE 'Unknown · none recorded' END AS \"Air frost?\",\n       lows || '/' || total AS \"Low days\",\n       CASE WHEN rain IS NULL THEN 'Unknown'\n            WHEN rain = 0 AND rain_days < total THEN 'Unknown · none recorded'\n            ELSE CASE WHEN rain_days < total THEN 'At least ' ELSE '' END || round(rain, 1) || ' mm' END AS \"Rain\",\n       rain_days || '/' || total AS \"Rain days\",\n       highs || '/' || total AS \"High days\",\n       wind || '/' || total AS \"Wind days\",\n       humidity || '/' || total AS \"Humidity days\"\nFROM monthly ORDER BY month DESC"
+          "rawSql": "WITH days AS (\n    SELECT *, archived OR readings = expected_readings AS eligible\n    FROM daily_weather\n    WHERE $__timeFilter(local_date::timestamp AT TIME ZONE 'Europe/London')\n), monthly AS (\n    SELECT to_char(local_date, 'YYYY-MM') AS month,\n           extract(day FROM date_trunc('month', min(local_date)::timestamp) + interval '1 month - 1 day')::int AS total,\n           count(*) FILTER (WHERE min_temperature_c < 0) AS frosts,\n           count(*) FILTER (WHERE min_temperature_c BETWEEN 0 AND 4) AS cool,\n           count(min_temperature_c) FILTER (WHERE eligible) AS lows,\n           count(max_temperature_c) FILTER (WHERE eligible) AS highs,\n           count(rain_mm) AS rain_days, sum(rain_mm) AS rain,\n           count(mean_wind_mph) FILTER (WHERE eligible) AS wind,\n           count(humidity_pct) FILTER (WHERE eligible) AS humidity\n    FROM days GROUP BY 1\n)\nSELECT month AS \"Month\",\n       CASE WHEN frosts > 0 THEN 'Yes · ' || CASE WHEN lows < total THEN 'at least ' ELSE '' END || frosts || CASE WHEN frosts = 1 THEN ' day' ELSE ' days' END\n            WHEN lows = total THEN 'No'\n            WHEN lows = 0 THEN 'Unknown · no lows'\n            ELSE 'Unknown · none recorded' END AS \"Air frost?\",\n       CASE WHEN lows > 0 OR cool > 0 THEN cool END AS \"Lows 0–4 °C\",\n       lows || '/' || total AS \"Low days\",\n       CASE WHEN rain IS NULL THEN 'Unknown'\n            WHEN rain = 0 AND rain_days < total THEN 'Unknown · none recorded'\n            ELSE CASE WHEN rain_days < total THEN 'At least ' ELSE '' END || round(rain, 1) || ' mm' END AS \"Rain\",\n       rain_days || '/' || total AS \"Rain days\",\n       highs || '/' || total AS \"High days\",\n       wind || '/' || total AS \"Wind days\",\n       humidity || '/' || total AS \"Humidity days\"\nFROM monthly ORDER BY month DESC"
         }
       ]
     }

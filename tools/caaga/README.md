@@ -86,3 +86,13 @@ These checks never fetch the station page.
 
 Run test_weather.sql with psql -v ON_ERROR_STOP=1 in a disposable database
 after applying schema.sql and weather.sql. The tests roll back their fixtures.
+
+The cumulative rain chart sums recorded daily totals from 1 January before
+filtering the display range. A shared leap-year axis keeps calendar dates
+aligned. The comparison table uses the last selected day with rain data
+as its cutoff and shows coverage since January, including missing days
+before the archive began. Incomplete totals are lower bounds.
+
+Air frost means a low below 0 °C. The separate 0–4 °C column flags cool
+days when ground frost may be possible, especially on clear, calm nights.
+The air sensor alone cannot confirm ground frost.
