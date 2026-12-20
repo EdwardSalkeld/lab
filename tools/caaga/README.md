@@ -46,3 +46,19 @@ Rain is converted from cm to mm. Temperature is daily min/max. Humidity and
 `wind_speed_chart_mph` preserve the station's chart values without assuming
 their aggregation. Mean wind speed and bearing come from the wind rose.
 Never add archive rainfall to hourly rainfall for the same day.
+
+### Temporary SSH access for the initial import
+
+The dedicated GVM key expires at 00:00 UTC on 20 January 2027. It permits
+only `status`, `preview YEAR` and `apply YEAR` for 2024–2026 as caaga on
+Partridge. For example, from the original VM:
+
+```sh
+ssh -i ~/.ssh/caaga_partridge caaga@partridge preview 2025
+ssh -i ~/.ssh/caaga_partridge caaga@partridge apply 2025
+ssh -i ~/.ssh/caaga_partridge caaga@partridge status
+```
+
+Preview caches each year in /var/lib/caaga-backfill. Apply always reads
+the cached copy. Leave at least 30 seconds between new years. Remove the
+authorized key and shell setting after import to revoke access early.

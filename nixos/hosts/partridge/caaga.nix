@@ -8,7 +8,13 @@ in
   users.users.caaga = {
     isSystemUser = true;
     group = user;
+    # sshd runs the forced command through the account's shell.
+    shell = pkgs.bashInteractive;
+    openssh.authorizedKeys.keys = [
+      ''restrict,expiry-time="20270120000000Z",command="${python}/bin/python ${../../../tools/caaga}/ssh_backfill.py" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJzDrezSUn2uUtp7uAK2ox5+88s1niteLV/3zQYlgXIc gvm-caaga-backfill''
+    ];
   };
+  systemd.tmpfiles.rules = [ "d /var/lib/caaga-backfill 0700 caaga caaga -" ];
   services.postgresql.ensureDatabases = [ user ];
   services.postgresql.ensureUsers = [
     {
