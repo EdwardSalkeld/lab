@@ -3,16 +3,16 @@
     "bbmb": {
       "flake": false,
       "locked": {
-        "lastModified": 1797511965,
-        "narHash": "sha256-InSZ4Hyv2yfQdtzp7ZQHZ98Re3s7f3cMoG4Qhm1Syvw=",
+        "lastModified": 1797441328,
+        "narHash": "sha256-WBguyirTo94yCh6QyAY8v0xwo10bhbA1R4g8Z3cW3vM=",
         "owner": "EdwardSalkeld",
         "repo": "bbmb",
-        "rev": "af4b8945369c7133eea1a1445f953bfb80ce7730",
+        "rev": "cda2e5bafa8d4a4bdfdaabf3f9090fa2b380cb33",
         "type": "github"
       },
       "original": {
         "owner": "EdwardSalkeld",
-        "ref": "v17",
+        "ref": "v16",
         "repo": "bbmb",
         "type": "github"
       }
@@ -170,16 +170,16 @@
     },
     "nixpkgs_4": {
       "locked": {
-        "lastModified": 1797455030,
-        "narHash": "sha256-Hfj9Ae0p9fi2b+O5NY3ohlPrzF4oZhR4WtuWeVP8AvY=",
+        "lastModified": 1797630458,
+        "narHash": "sha256-YUuczPj9zHlTbte2pekR56cN5hZ5B9ykGG3jCao9bEo=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "5d67bbb77f884d1241d78cc7037efa20762c5294",
+        "rev": "458eea23fac6699754aa45b16e705cbb3ce75ef3",
         "type": "github"
       },
       "original": {
         "owner": "NixOS",
-        "ref": "nixos-26.05",
+        "ref": "nixos-26.11",
         "repo": "nixpkgs",
         "type": "github"
       }
