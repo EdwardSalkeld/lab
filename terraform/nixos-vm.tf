@@ -168,6 +168,15 @@ resource "proxmox_virtual_environment_vm" "magpie" {
     serial       = "magpie-ci"
   }
 
+  disk {
+    datastore_id = var.proxmox_vm_datastore_id
+    interface    = "scsi3"
+    size         = 20
+    discard      = "on"
+    iothread     = true
+    serial       = "magpie-t3"
+  }
+
   cdrom {
     file_id   = "none"
     interface = "ide3"

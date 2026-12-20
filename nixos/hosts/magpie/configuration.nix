@@ -7,6 +7,7 @@
     ./chatting-config.nix
     ./chatting-secrets.nix
     ./forgejo-runner.nix
+    ./t3.nix
     ./web.nix
   ];
 

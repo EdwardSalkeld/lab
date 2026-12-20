@@ -3,6 +3,7 @@
 { config, lib, ... }:
 
 let
+  t3Domain = "t3.alcachofa.faith";
   workerDomain = "chatting-worker.alcachofa.faith";
   handlerDomain = "chatting-handler.alcachofa.faith";
   bbmbDomain = "chatting-bbmb.alcachofa.faith";
@@ -30,6 +31,7 @@ in
       environmentFile = config.alcachofa.webTls.environmentFile;
       extraDomainNames = [
         workerDomain
+        t3Domain
         handlerDomain
         bbmbDomain
         platformDomain
@@ -47,6 +49,26 @@ in
     recommendedTlsSettings = true;
 
     virtualHosts = {
+      ${t3Domain} = {
+        forceSSL = true;
+        useACMEHost = certHost;
+        locations."/" = {
+          proxyPass = "http://127.0.0.1:3773";
+          proxyWebsockets = true;
+          extraConfig = ''
+            allow 10.4.0.0/23;
+            allow 100.64.0.0/10;
+            allow fd7a:115c:a1e0::/48;
+            deny all;
+            access_log off;
+            error_log /dev/null crit;
+            proxy_read_timeout 3600s;
+            proxy_buffering off;
+            client_max_body_size 32m;
+          '';
+        };
+      };
+
       ${hooksDomain} = {
         forceSSL = true;
         useACMEHost = certHost;
