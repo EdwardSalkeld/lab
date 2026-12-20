@@ -1,7 +1,7 @@
 {
   "uid": "caaga-comparison",
   "title": "Allotment weather · Year comparison",
-  "description": "Compare the same calendar months across years. Only complete months count for each measure.",
+  "description": "Recorded totals are lower bounds when data is missing. See the monthly table for frost evidence and coverage.",
   "tags": [
     "weather",
     "caaga"
@@ -17,9 +17,9 @@
   "panels": [
     {
       "id": 1,
-      "title": "Rainfall by month",
+      "title": "Recorded rainfall · minimum if incomplete",
       "type": "barchart",
-      "description": "Total rainfall. A missing bar means the selected range or readings did not cover the whole month. Hover for values.",
+      "description": "Sum of available daily rain totals. Missing days can hide additional rain. See the monthly table for coverage.",
       "gridPos": {
         "x": 0,
         "y": 0,
@@ -66,7 +66,7 @@
           "rawQuery": true,
           "editorMode": "code",
           "format": "table",
-          "rawSql": "SELECT to_char(local_date, 'Mon') AS \"Month\", to_char(local_date, 'YYYY') AS \"Year\",\n       CASE WHEN count(rain_mm) = extract(day FROM (date_trunc('month', min(local_date)::timestamp) + interval '1 month - 1 day'))\n            THEN (sum(rain_mm))::double precision END AS \"Value\"\nFROM daily_weather\nWHERE $__timeFilter(local_date::timestamp AT TIME ZONE 'Europe/London')\n  AND (archived OR readings = expected_readings OR rain_mm IS NOT NULL)\nGROUP BY 1, 2\nORDER BY extract(month FROM min(local_date)), 2"
+          "rawSql": "SELECT to_char(local_date, 'Mon') AS \"Month\", to_char(local_date, 'YYYY') AS \"Year\",\n       (CASE WHEN sum(rain_mm) > 0 OR count(rain_mm) = extract(day FROM date_trunc('month', min(local_date)::timestamp) + interval '1 month - 1 day')\n             THEN sum(rain_mm) END)::double precision AS \"Value\"\nFROM daily_weather\nWHERE $__timeFilter(local_date::timestamp AT TIME ZONE 'Europe/London')\nGROUP BY 1, 2\nORDER BY extract(month FROM min(local_date)), 2"
         }
       ],
       "transformations": [
@@ -83,9 +83,9 @@
     },
     {
       "id": 2,
-      "title": "Average daily high",
+      "title": "Average daily high · available days",
       "type": "barchart",
-      "description": "Average daily maximum temperature. A missing bar means the selected range or readings did not cover the whole month. Hover for values.",
+      "description": "Average daily maximum temperature. Uses available days in the selected range. Partial months may be biased. See the coverage table below.",
       "gridPos": {
         "x": 12,
         "y": 0,
@@ -132,7 +132,7 @@
           "rawQuery": true,
           "editorMode": "code",
           "format": "table",
-          "rawSql": "SELECT to_char(local_date, 'Mon') AS \"Month\", to_char(local_date, 'YYYY') AS \"Year\",\n       CASE WHEN count(max_temperature_c) = extract(day FROM (date_trunc('month', min(local_date)::timestamp) + interval '1 month - 1 day'))\n            THEN (avg(max_temperature_c))::double precision END AS \"Value\"\nFROM daily_weather\nWHERE $__timeFilter(local_date::timestamp AT TIME ZONE 'Europe/London')\n  AND (archived OR readings = expected_readings)\nGROUP BY 1, 2\nORDER BY extract(month FROM min(local_date)), 2"
+          "rawSql": "SELECT to_char(local_date, 'Mon') AS \"Month\", to_char(local_date, 'YYYY') AS \"Year\",\n       avg(max_temperature_c)::double precision AS \"Value\"\nFROM daily_weather\nWHERE $__timeFilter(local_date::timestamp AT TIME ZONE 'Europe/London')\n  AND (archived OR readings = expected_readings)\nGROUP BY 1, 2\nORDER BY extract(month FROM min(local_date)), 2"
         }
       ],
       "transformations": [
@@ -149,9 +149,9 @@
     },
     {
       "id": 3,
-      "title": "Average daily low",
+      "title": "Average daily low · available days",
       "type": "barchart",
-      "description": "Average daily minimum temperature. A missing bar means the selected range or readings did not cover the whole month. Hover for values.",
+      "description": "Average daily minimum temperature. Uses available days in the selected range. Partial months may be biased. See the coverage table below.",
       "gridPos": {
         "x": 0,
         "y": 9,
@@ -198,7 +198,7 @@
           "rawQuery": true,
           "editorMode": "code",
           "format": "table",
-          "rawSql": "SELECT to_char(local_date, 'Mon') AS \"Month\", to_char(local_date, 'YYYY') AS \"Year\",\n       CASE WHEN count(min_temperature_c) = extract(day FROM (date_trunc('month', min(local_date)::timestamp) + interval '1 month - 1 day'))\n            THEN (avg(min_temperature_c))::double precision END AS \"Value\"\nFROM daily_weather\nWHERE $__timeFilter(local_date::timestamp AT TIME ZONE 'Europe/London')\n  AND (archived OR readings = expected_readings)\nGROUP BY 1, 2\nORDER BY extract(month FROM min(local_date)), 2"
+          "rawSql": "SELECT to_char(local_date, 'Mon') AS \"Month\", to_char(local_date, 'YYYY') AS \"Year\",\n       avg(min_temperature_c)::double precision AS \"Value\"\nFROM daily_weather\nWHERE $__timeFilter(local_date::timestamp AT TIME ZONE 'Europe/London')\n  AND (archived OR readings = expected_readings)\nGROUP BY 1, 2\nORDER BY extract(month FROM min(local_date)), 2"
         }
       ],
       "transformations": [
@@ -215,9 +215,9 @@
     },
     {
       "id": 4,
-      "title": "Frost days",
+      "title": "Confirmed frost days · minimum if incomplete",
       "type": "barchart",
-      "description": "Days with a minimum below 0 °C. A missing bar means the selected range or readings did not cover the whole month. Hover for values.",
+      "description": "A recorded air temperature below 0 °C confirms frost. Zero is shown only with full coverage. A blank means unknown. See the monthly table for details.",
       "gridPos": {
         "x": 12,
         "y": 9,
@@ -264,7 +264,7 @@
           "rawQuery": true,
           "editorMode": "code",
           "format": "table",
-          "rawSql": "SELECT to_char(local_date, 'Mon') AS \"Month\", to_char(local_date, 'YYYY') AS \"Year\",\n       CASE WHEN count(min_temperature_c) = extract(day FROM (date_trunc('month', min(local_date)::timestamp) + interval '1 month - 1 day'))\n            THEN (count(*) FILTER (WHERE min_temperature_c < 0))::double precision END AS \"Value\"\nFROM daily_weather\nWHERE $__timeFilter(local_date::timestamp AT TIME ZONE 'Europe/London')\n  AND (archived OR readings = expected_readings)\nGROUP BY 1, 2\nORDER BY extract(month FROM min(local_date)), 2"
+          "rawSql": "SELECT to_char(local_date, 'Mon') AS \"Month\", to_char(local_date, 'YYYY') AS \"Year\",\n       (CASE WHEN count(*) FILTER (WHERE min_temperature_c < 0) > 0\n                 OR count(min_temperature_c) FILTER (WHERE archived OR readings = expected_readings)\n                    = extract(day FROM date_trunc('month', min(local_date)::timestamp) + interval '1 month - 1 day')\n            THEN count(*) FILTER (WHERE min_temperature_c < 0) END)::double precision AS \"Value\"\nFROM daily_weather\nWHERE $__timeFilter(local_date::timestamp AT TIME ZONE 'Europe/London')\nGROUP BY 1, 2\nORDER BY extract(month FROM min(local_date)), 2"
         }
       ],
       "transformations": [
@@ -281,9 +281,9 @@
     },
     {
       "id": 5,
-      "title": "Average wind speed",
+      "title": "Average wind speed · available days",
       "type": "barchart",
-      "description": "Average of daily mean wind speeds. A missing bar means the selected range or readings did not cover the whole month. Hover for values.",
+      "description": "Average of daily mean wind speeds. Uses available days in the selected range. Partial months may be biased. See the coverage table below.",
       "gridPos": {
         "x": 0,
         "y": 18,
@@ -330,7 +330,7 @@
           "rawQuery": true,
           "editorMode": "code",
           "format": "table",
-          "rawSql": "SELECT to_char(local_date, 'Mon') AS \"Month\", to_char(local_date, 'YYYY') AS \"Year\",\n       CASE WHEN count(mean_wind_mph) = extract(day FROM (date_trunc('month', min(local_date)::timestamp) + interval '1 month - 1 day'))\n            THEN (avg(mean_wind_mph))::double precision END AS \"Value\"\nFROM daily_weather\nWHERE $__timeFilter(local_date::timestamp AT TIME ZONE 'Europe/London')\n  AND (archived OR readings = expected_readings)\nGROUP BY 1, 2\nORDER BY extract(month FROM min(local_date)), 2"
+          "rawSql": "SELECT to_char(local_date, 'Mon') AS \"Month\", to_char(local_date, 'YYYY') AS \"Year\",\n       avg(mean_wind_mph)::double precision AS \"Value\"\nFROM daily_weather\nWHERE $__timeFilter(local_date::timestamp AT TIME ZONE 'Europe/London')\n  AND (archived OR readings = expected_readings)\nGROUP BY 1, 2\nORDER BY extract(month FROM min(local_date)), 2"
         }
       ],
       "transformations": [
@@ -347,9 +347,9 @@
     },
     {
       "id": 6,
-      "title": "Average humidity",
+      "title": "Average humidity · available days",
       "type": "barchart",
-      "description": "Average of daily humidity values. A missing bar means the selected range or readings did not cover the whole month. Hover for values.",
+      "description": "Average of daily humidity values. Uses available days in the selected range. Partial months may be biased. See the coverage table below.",
       "gridPos": {
         "x": 12,
         "y": 18,
@@ -396,7 +396,7 @@
           "rawQuery": true,
           "editorMode": "code",
           "format": "table",
-          "rawSql": "SELECT to_char(local_date, 'Mon') AS \"Month\", to_char(local_date, 'YYYY') AS \"Year\",\n       CASE WHEN count(humidity_pct) = extract(day FROM (date_trunc('month', min(local_date)::timestamp) + interval '1 month - 1 day'))\n            THEN (avg(humidity_pct))::double precision END AS \"Value\"\nFROM daily_weather\nWHERE $__timeFilter(local_date::timestamp AT TIME ZONE 'Europe/London')\n  AND (archived OR readings = expected_readings)\nGROUP BY 1, 2\nORDER BY extract(month FROM min(local_date)), 2"
+          "rawSql": "SELECT to_char(local_date, 'Mon') AS \"Month\", to_char(local_date, 'YYYY') AS \"Year\",\n       avg(humidity_pct)::double precision AS \"Value\"\nFROM daily_weather\nWHERE $__timeFilter(local_date::timestamp AT TIME ZONE 'Europe/London')\n  AND (archived OR readings = expected_readings)\nGROUP BY 1, 2\nORDER BY extract(month FROM min(local_date)), 2"
         }
       ],
       "transformations": [
@@ -408,6 +408,67 @@
             "valueField": "Value",
             "emptyValue": "null"
           }
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Was there frost? · Monthly evidence and coverage",
+      "description": "Air frost means a recorded low below 0 °C. Incomplete months show confirmed events only. Day counts cover the selected range and are compared with the full calendar month.",
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "caaga-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Air frost?"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 240
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Rain"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 230
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "caaga-postgres"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "WITH days AS (\n    SELECT *, archived OR readings = expected_readings AS eligible\n    FROM daily_weather\n    WHERE $__timeFilter(local_date::timestamp AT TIME ZONE 'Europe/London')\n), monthly AS (\n    SELECT to_char(local_date, 'YYYY-MM') AS month,\n           extract(day FROM date_trunc('month', min(local_date)::timestamp) + interval '1 month - 1 day')::int AS total,\n           count(*) FILTER (WHERE min_temperature_c < 0) AS frosts,\n           count(min_temperature_c) FILTER (WHERE eligible) AS lows,\n           count(max_temperature_c) FILTER (WHERE eligible) AS highs,\n           count(rain_mm) AS rain_days, sum(rain_mm) AS rain,\n           count(mean_wind_mph) FILTER (WHERE eligible) AS wind,\n           count(humidity_pct) FILTER (WHERE eligible) AS humidity\n    FROM days GROUP BY 1\n)\nSELECT month AS \"Month\",\n       CASE WHEN frosts > 0 THEN 'Yes · ' || CASE WHEN lows < total THEN 'at least ' ELSE '' END || frosts || CASE WHEN frosts = 1 THEN ' day' ELSE ' days' END\n            WHEN lows = total THEN 'No'\n            WHEN lows = 0 THEN 'Unknown · no lows'\n            ELSE 'Unknown · none recorded' END AS \"Air frost?\",\n       lows || '/' || total AS \"Low days\",\n       CASE WHEN rain IS NULL THEN 'Unknown'\n            WHEN rain = 0 AND rain_days < total THEN 'Unknown · none recorded'\n            ELSE CASE WHEN rain_days < total THEN 'At least ' ELSE '' END || round(rain, 1) || ' mm' END AS \"Rain\",\n       rain_days || '/' || total AS \"Rain days\",\n       highs || '/' || total AS \"High days\",\n       wind || '/' || total AS \"Wind days\",\n       humidity || '/' || total AS \"Humidity days\"\nFROM monthly ORDER BY month DESC"
         }
       ]
     }

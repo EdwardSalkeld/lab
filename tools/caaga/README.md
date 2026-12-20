@@ -67,8 +67,9 @@ authorized key and shell setting after import to revoke access early.
 
 The Weather folder has three linked dashboards. Current shows the last
 48 hours at station resolution. Long term shows completed London days.
-Year comparison groups calendar months by year and omits incomplete months
-for each metric. Frost means a daily minimum below 0 °C.
+Year comparison groups calendar months by year and averages available days.
+The coverage table shows day counts. Partial rain and frost totals are lower bounds.
+Any subzero reading confirms air frost. Only complete coverage can rule it out. Frost means a daily minimum below 0 °C.
 
 The caaga-views service provisions the schema and grants Grafana SELECT on
 observations, hourly_rain and daily_weather. Daily values prefer non-null
