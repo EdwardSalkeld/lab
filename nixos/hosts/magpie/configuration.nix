@@ -8,6 +8,7 @@
     ./chatting-secrets.nix
     ./forgejo-runner.nix
     ./t3.nix
+    ./t3-bootstrap.nix
     ./web.nix
   ];
 
