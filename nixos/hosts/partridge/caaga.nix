@@ -17,6 +17,12 @@ in
     }
   ];
 
+  environment.systemPackages = [
+    (pkgs.writeShellScriptBin "caaga-backfill" ''
+      exec ${python}/bin/python ${../../../tools/caaga}/backfill.py "$@"
+    '')
+  ];
+
   systemd.services.caaga = {
     description = "Collect CAAGA allotment weather";
     requires = [ "postgresql-setup.service" ];
