@@ -91,11 +91,11 @@
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1797336414,
-        "narHash": "sha256-T2YBOoS4c5fygGspODjB5xeTTxVsYTJABQhg+dRMWoA=",
+        "lastModified": 1797723673,
+        "narHash": "sha256-UfNxdYqaaDCr00+ExDihOmHVRUqlZTq8cJrKsnhliKg=",
         "owner": "brokensbone",
         "repo": "media-collection-manager",
-        "rev": "ca557e49371a7032bc7de959f06375f04ed3741c",
+        "rev": "27f7b6bef209fd22c633a29de8bf68ed55277332",
         "type": "github"
       },
       "original": {
@@ -154,11 +154,11 @@
     },
     "nixpkgs_3": {
       "locked": {
-        "lastModified": 1794386569,
-        "narHash": "sha256-x9sADJvoVG0L6RejZB+/BB4YiGZFBZrfTlhF4uBq1tQ=",
+        "lastModified": 1795234589,
+        "narHash": "sha256-f/VVvxf5RsQgWVhUtefoca5ktVg0DA2bnkMOcmSnozo=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "d4f25a3e562008648d45bcf2d70bcc7422cad84e",
+        "rev": "2786a2a72088ecf32aea5b3ec52099e6a7cff78f",
         "type": "github"
       },
       "original": {
