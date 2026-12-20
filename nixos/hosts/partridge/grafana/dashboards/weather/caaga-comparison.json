@@ -18,7 +18,7 @@
     {
       "id": 8,
       "title": "Cumulative rainfall · January to December",
-      "description": "One line per year, aligned by month and day. Each starts counting on 1 January. Missing totals are excluded, so incomplete years show a minimum. The current year stops at the last recorded day.",
+      "description": "Recorded totals since 1 January. Lines connect available readings across gaps and stop at the last recorded date for each year. Missing days make totals lower bounds. Dates use a common leap-year calendar.",
       "type": "xychart",
       "datasource": {
         "type": "postgres",
@@ -40,12 +40,11 @@
           "rawQuery": true,
           "editorMode": "code",
           "format": "table",
-          "rawSql": "WITH running AS (\n    SELECT local_date, to_char(local_date, 'YYYY') AS yr, rain_mm,\n           sum(rain_mm) OVER (PARTITION BY extract(year FROM local_date) ORDER BY local_date) AS total\n    FROM daily_weather\n)\nSELECT (extract(epoch FROM (make_date(2000, extract(month FROM local_date)::int,\n       extract(day FROM local_date)::int)::timestamp + interval '12 hours')) * 1000)::double precision AS \"Date\",\n       yr AS \"Year\", CASE WHEN rain_mm IS NOT NULL THEN total::double precision END AS \"Recorded\"\nFROM running\nWHERE $__timeFilter(local_date::timestamp AT TIME ZONE 'Europe/London')\nORDER BY 1, 2"
+          "rawSql": "WITH running AS (\n    SELECT local_date, to_char(local_date, 'YYYY') AS yr,\n           sum(rain_mm) OVER (PARTITION BY extract(year FROM local_date) ORDER BY local_date) AS total\n    FROM daily_weather\n    WHERE rain_mm IS NOT NULL\n)\nSELECT (make_date(2000, extract(month FROM local_date)::int,\n       extract(day FROM local_date)::int)::timestamp + interval '12 hours') AT TIME ZONE 'UTC' AS \"Date\",\n       yr AS \"Year\", total::double precision AS \"Recorded\"\nFROM running\nWHERE $__timeFilter(local_date::timestamp AT TIME ZONE 'Europe/London')\nORDER BY 2, 1"
         }
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "suffix:mm",
           "color": {
             "mode": "palette-classic"
           },
@@ -58,8 +57,8 @@
         "overrides": [
           {
             "matcher": {
-              "id": "byRegexp",
-              "options": "^Date"
+              "id": "byType",
+              "options": "time"
             },
             "properties": [
               {
@@ -74,13 +73,21 @@
           },
           {
             "matcher": {
-              "id": "byRegexp",
-              "options": "^[0-9]{4}$"
+              "id": "byType",
+              "options": "number"
             },
             "properties": [
               {
+                "id": "unit",
+                "value": "suffix:mm"
+              },
+              {
                 "id": "min",
                 "value": 0
+              },
+              {
+                "id": "displayName",
+                "value": "${__field.labels.Year}"
               }
             ]
           }
@@ -88,12 +95,15 @@
       },
       "transformations": [
         {
-          "id": "groupingToMatrix",
+          "id": "partitionByValues",
           "options": {
-            "columnField": "Year",
-            "rowField": "Date",
-            "valueField": "Recorded",
-            "emptyValue": "null"
+            "fields": [
+              "Year"
+            ],
+            "keepFields": false,
+            "naming": {
+              "asLabels": true
+            }
           }
         }
       ],
@@ -103,8 +113,8 @@
           {
             "x": {
               "matcher": {
-                "id": "byName",
-                "options": "Date\\Year"
+                "id": "byType",
+                "options": "time"
               }
             }
           }
