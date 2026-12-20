@@ -35,6 +35,7 @@ in
   ];
   groups = lib.concatMap (file: import file groupArgs) [
     ./octopus.nix
+    ./weather.nix
     ./availability.nix
     ./systemd.nix
     ./disk-space.nix

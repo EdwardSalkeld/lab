@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 let
   user = "caaga";
   python = pkgs.python3.withPackages (p: [ p.psycopg2 ]);
@@ -29,6 +29,26 @@ in
     '')
   ];
 
+  systemd.services.caaga-views = {
+    description = "Provision weather tables and Grafana read access";
+    wantedBy = [ "multi-user.target" ];
+    requires = [ "postgresql-setup.service" ];
+    after = [ "postgresql-setup.service" ];
+    before = [
+      "grafana.service"
+      "caaga.service"
+    ];
+    serviceConfig = {
+      Type = "oneshot";
+      User = user;
+      RemainAfterExit = true;
+    };
+    script = ''
+      ${config.services.postgresql.package}/bin/psql -X -1 -v ON_ERROR_STOP=1 -d caaga \
+        -f ${../../../tools/caaga/schema.sql} -f ${../../../tools/caaga/weather.sql}
+    '';
+  };
+
   systemd.services.caaga = {
     description = "Collect CAAGA allotment weather";
     requires = [ "postgresql-setup.service" ];
@@ -40,7 +60,7 @@ in
     serviceConfig = {
       Type = "oneshot";
       User = user;
-      ExecStart = "${python}/bin/python ${../../../tools/caaga/collect.py}";
+      ExecStart = "${python}/bin/python ${../../../tools/caaga}/collect.py";
       TimeoutStartSec = "60s";
       ProtectSystem = "strict";
       ProtectHome = true;

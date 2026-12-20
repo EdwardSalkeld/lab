@@ -10,14 +10,19 @@ let
   # Real, persistent filesystems only: ext4 excludes tmpfs/ramfs/fuse/vfat;
   # /nix/store is dropped because it mirrors / on NixOS hosts.
   diskFsSelector = ''{fstype="ext4", mountpoint!~"/nix/store"}'';
-in
-{
-  mkOctopusFreshnessAlert =
+  mkPostgresFreshnessAlert =
     {
       uid,
       title,
-      usageType,
+      datasourceUid,
+      rawSql,
+      threshold,
+      for,
+      dashboardUid,
       panelId,
+      description,
+      summary,
+      labels,
     }:
     {
       inherit uid title;
@@ -25,7 +30,7 @@ in
       data = [
         {
           refId = "A";
-          datasourceUid = "scheduler-postgres";
+          inherit datasourceUid;
           queryType = "";
           relativeTimeRange = {
             from = 600;
@@ -34,18 +39,14 @@ in
           model = {
             datasource = {
               type = "postgres";
-              uid = "scheduler-postgres";
+              uid = datasourceUid;
             };
             editorMode = "code";
             format = "table";
             intervalMs = 1000;
             maxDataPoints = 43200;
             rawQuery = true;
-            rawSql = ''
-              SELECT EXTRACT(EPOCH FROM (now() - max(interval_start))) / 86400 AS age_days
-              FROM usages
-              WHERE usage_type = '${usageType}'
-            '';
+            inherit rawSql;
             refId = "A";
           };
         }
@@ -82,7 +83,7 @@ in
             conditions = [
               {
                 evaluator = {
-                  params = [ octopusStaleDataThresholdDays ];
+                  params = [ threshold ];
                   type = "gt";
                 };
                 operator.type = "and";
@@ -105,19 +106,42 @@ in
       ];
       noDataState = "Alerting";
       execErrState = "Error";
-      for = "30m";
+      inherit for labels;
       annotations = {
-        __dashboardUid__ = "ops-octopus-energy";
+        __dashboardUid__ = dashboardUid;
         __panelId__ = toString panelId;
-        description = "Latest ${usageType} Octopus data is older than ${toString octopusStaleDataThresholdDays} days.";
-        summary = "Octopus ${usageType} data is stale";
+        inherit description summary;
       };
+      notification_settings.receiver = alertsContactPointName;
+      isPaused = false;
+    };
+in
+{
+  inherit mkPostgresFreshnessAlert;
+  mkOctopusFreshnessAlert =
+    {
+      uid,
+      title,
+      usageType,
+      panelId,
+    }:
+    mkPostgresFreshnessAlert {
+      inherit uid title panelId;
+      datasourceUid = "scheduler-postgres";
+      rawSql = ''
+        SELECT EXTRACT(EPOCH FROM (now() - max(interval_start))) / 86400 AS age_days
+        FROM usages
+        WHERE usage_type = '${usageType}'
+      '';
+      threshold = octopusStaleDataThresholdDays;
+      for = "30m";
+      dashboardUid = "ops-octopus-energy";
+      description = "Latest ${usageType} Octopus data is older than ${toString octopusStaleDataThresholdDays} days.";
+      summary = "Octopus ${usageType} data is stale";
       labels = {
         service = "octopus";
         usage_type = usageType;
       };
-      notification_settings.receiver = alertsContactPointName;
-      isPaused = false;
     };
   mkLokiThresholdAlert =
     {

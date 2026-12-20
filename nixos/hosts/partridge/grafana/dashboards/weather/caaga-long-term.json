@@ -1,0 +1,273 @@
+{
+  "uid": "caaga-long-term",
+  "title": "Allotment weather · Long term",
+  "description": "Completed London days. Daily summaries from the station and local observations.",
+  "tags": [
+    "weather",
+    "caaga"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "timezone": "Europe/London",
+  "time": {
+    "from": "now-3y",
+    "to": "now"
+  },
+  "refresh": "1h",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Daily temperature range",
+      "type": "timeseries",
+      "description": "Archive values take priority. Local rain needs every hour. Other local values summarise available samples. Gaps indicate missing readings.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "caaga-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "noValue": "—",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "pointSize": 4,
+            "spanNulls": false,
+            "barAlignment": 1
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "caaga-postgres"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series",
+          "rawSql": "SELECT local_date::timestamp AT TIME ZONE 'Europe/London' AS time, min_temperature_c AS \"Low\", max_temperature_c AS \"High\"\nFROM daily_weather\nWHERE $__timeFilter(local_date::timestamp AT TIME ZONE 'Europe/London')\nORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Daily rainfall",
+      "type": "timeseries",
+      "description": "Archive values take priority. Local rain needs every hour. Other local values summarise available samples. Gaps indicate missing readings.",
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "caaga-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "lengthmm",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "noValue": "—",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "pointSize": 4,
+            "spanNulls": false,
+            "barAlignment": 1
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "caaga-postgres"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series",
+          "rawSql": "SELECT local_date::timestamp AT TIME ZONE 'Europe/London' AS time, rain_mm AS \"Rain\"\nFROM daily_weather\nWHERE $__timeFilter(local_date::timestamp AT TIME ZONE 'Europe/London')\nORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Daily wind and gusts",
+      "type": "timeseries",
+      "description": "Archive values take priority. Local rain needs every hour. Other local values summarise available samples. Gaps indicate missing readings.",
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "caaga-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "velocitymph",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "noValue": "—",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "pointSize": 4,
+            "spanNulls": false,
+            "barAlignment": 1
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "caaga-postgres"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series",
+          "rawSql": "SELECT local_date::timestamp AT TIME ZONE 'Europe/London' AS time, mean_wind_mph AS \"Mean\", gust_mph AS \"Peak gust\"\nFROM daily_weather\nWHERE $__timeFilter(local_date::timestamp AT TIME ZONE 'Europe/London')\nORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Daily humidity",
+      "type": "timeseries",
+      "description": "Archive values take priority. Local rain needs every hour. Other local values summarise available samples. Gaps indicate missing readings.",
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "caaga-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          },
+          "noValue": "—",
+          "min": 0,
+          "max": 100,
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "pointSize": 4,
+            "spanNulls": false,
+            "barAlignment": 1
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "caaga-postgres"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series",
+          "rawSql": "SELECT local_date::timestamp AT TIME ZONE 'Europe/London' AS time, humidity_pct AS \"Humidity\"\nFROM daily_weather\nWHERE $__timeFilter(local_date::timestamp AT TIME ZONE 'Europe/London')\nORDER BY 1"
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "type": "link",
+      "title": "Current",
+      "url": "/d/caaga-current/",
+      "keepTime": false
+    },
+    {
+      "type": "link",
+      "title": "Year comparison",
+      "url": "/d/caaga-comparison/",
+      "keepTime": false
+    }
+  ]
+}
