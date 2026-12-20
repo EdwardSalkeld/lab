@@ -16,7 +16,9 @@ let
       rawSql = ''
         SELECT coalesce(extract(epoch FROM now() - max(interval_start)) / 3600, 999)::double precision AS age_hours
         FROM ${source}
-        ${if source == "hourly_rain" then "WHERE rain_mm IS NOT NULL" else "WHERE temperature_c IS NOT NULL"}
+        ${
+          if source == "hourly_rain" then "WHERE rain_mm IS NOT NULL" else "WHERE temperature_c IS NOT NULL"
+        }
       '';
       for = "5m";
       dashboardUid = "caaga-current";
