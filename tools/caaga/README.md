@@ -62,3 +62,26 @@ ssh -i ~/.ssh/caaga_partridge caaga@partridge status
 Preview caches each year in /var/lib/caaga-backfill. Apply always reads
 the cached copy. Leave at least 30 seconds between new years. Remove the
 authorized key and shell setting after import to revoke access early.
+
+## Grafana
+
+The Weather folder has three linked dashboards. Current shows the last
+48 hours at station resolution. Long term shows completed London days.
+Year comparison groups calendar months by year and omits incomplete months
+for each metric. Frost means a daily minimum below 0 °C.
+
+The caaga-views service provisions the schema and grants Grafana SELECT on
+observations, hourly_rain and daily_weather. Daily values prefer non-null
+archive fields. A local rain total needs every clock hour, including on
+23 and 25 hour days. Local temperature, wind and humidity on Long term
+summarise whatever samples exist. For comparisons these require a full
+day of readings. The archive does not report five-minute coverage.
+
+Grafana checks PostgreSQL every five minutes. Alcachofa Alerts receives
+an alert after five minutes above seven hours for observations or eight
+hours for rain (hourly timestamps mark the start). Empty series also alert.
+Check the caaga timer, journal and station timestamp before taking action.
+These checks never fetch the station page.
+
+Run test_weather.sql with psql -v ON_ERROR_STOP=1 in a disposable database
+after applying schema.sql and weather.sql. The tests roll back their fixtures.

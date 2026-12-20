@@ -4,6 +4,7 @@ import itertools
 import json
 import re
 from http.client import HTTPSConnection
+from pathlib import Path
 
 import psycopg2
 from psycopg2.extras import execute_values
@@ -73,22 +74,7 @@ def parse(page):
 
 def save(cur, page):
     observations, rain = parse(page)
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS observations (
-            interval_start timestamptz PRIMARY KEY, temperature_c real,
-            humidity_pct real CHECK (humidity_pct BETWEEN 0 AND 100),
-            wind_mph real CHECK (wind_mph >= 0),
-            wind_from_deg real CHECK (wind_from_deg BETWEEN 0 AND 360),
-            gust_mph real CHECK (gust_mph >= 0)
-        );
-        CREATE TABLE IF NOT EXISTS rain_windows (
-            interval_start timestamptz PRIMARY KEY,
-            rain_mm numeric CHECK (rain_mm >= 0)
-        );
-        CREATE OR REPLACE VIEW hourly_rain AS
-            SELECT * FROM rain_windows
-            WHERE extract(epoch FROM interval_start)::bigint % 3600 = 0;
-    """)
+    cur.execute(Path(__file__).with_name("schema.sql").read_text())
     for table, rows, template in [
         ("observations", observations, "(to_timestamp(%s),%s,%s,%s,%s,%s)"),
         ("rain_windows", rain, "(to_timestamp(%s),%s::numeric * 10)"),

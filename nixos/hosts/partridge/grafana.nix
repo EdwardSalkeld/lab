@@ -246,6 +246,19 @@ in
           editable = true;
         }
         {
+          name = "caaga-postgres";
+          uid = "caaga-postgres";
+          type = "postgres";
+          access = "proxy";
+          url = "/run/postgresql";
+          user = "grafana";
+          jsonData = {
+            database = "caaga";
+            sslmode = "disable";
+          };
+          editable = false;
+        }
+        {
           name = "network-inventory-postgres";
           uid = "network-inventory-postgres";
           type = "postgres";
@@ -277,6 +290,12 @@ in
     provision.dashboards.settings = {
       apiVersion = 1;
       providers = [
+        {
+          name = "weather";
+          folder = "Weather";
+          allowUiUpdates = false;
+          options.path = ./grafana/dashboards/weather;
+        }
         {
           name = "ops";
           folder = "Ops";

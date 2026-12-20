@@ -1,0 +1,536 @@
+{
+  "uid": "caaga-current",
+  "title": "Allotment weather · Current",
+  "description": "Five-minute readings collected every six hours. The latest reading can be several hours old.",
+  "tags": [
+    "weather",
+    "caaga"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "timezone": "Europe/London",
+  "time": {
+    "from": "now-48h",
+    "to": "now"
+  },
+  "refresh": "1h",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Latest reading · age",
+      "type": "stat",
+      "description": "Latest sample in range. Downloads run four times daily.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "caaga-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          },
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "last"
+          ],
+          "values": false
+        },
+        "graphMode": "none",
+        "colorMode": "value"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "caaga-postgres"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT extract(epoch FROM now()-interval_start) AS value FROM observations WHERE $__timeFilter(interval_start) ORDER BY interval_start DESC LIMIT 1"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Temperature",
+      "type": "stat",
+      "description": "Latest sample in range. Downloads run four times daily.",
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "caaga-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "last"
+          ],
+          "values": false
+        },
+        "graphMode": "none",
+        "colorMode": "value"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "caaga-postgres"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT temperature_c AS value FROM observations WHERE $__timeFilter(interval_start) ORDER BY interval_start DESC LIMIT 1"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Humidity",
+      "type": "stat",
+      "description": "Latest sample in range. Downloads run four times daily.",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "caaga-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "last"
+          ],
+          "values": false
+        },
+        "graphMode": "none",
+        "colorMode": "value"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "caaga-postgres"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT humidity_pct AS value FROM observations WHERE $__timeFilter(interval_start) ORDER BY interval_start DESC LIMIT 1"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Wind speed",
+      "type": "stat",
+      "description": "Latest sample in range. Downloads run four times daily.",
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "caaga-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "velocitymph",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "green"
+          },
+          "noValue": "—"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "last"
+          ],
+          "values": false
+        },
+        "graphMode": "none",
+        "colorMode": "value"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "caaga-postgres"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "table",
+          "rawSql": "SELECT wind_mph AS value FROM observations WHERE $__timeFilter(interval_start) ORDER BY interval_start DESC LIMIT 1"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Air temperature",
+      "type": "timeseries",
+      "description": "Gaps indicate unavailable data.",
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "caaga-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          },
+          "noValue": "—",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "pointSize": 4,
+            "spanNulls": false,
+            "barAlignment": 1
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "caaga-postgres"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series",
+          "rawSql": "SELECT t AS time, temperature_c AS \"Temperature\"\nFROM generate_series(date_bin(interval '5 minutes', $__timeFrom()::timestamptz, timestamptz '2000-01-01 UTC'), $__timeTo()::timestamptz, interval '5 minutes') t\nLEFT JOIN observations ON interval_start = t\nORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Hourly rain",
+      "type": "timeseries",
+      "description": "Gaps indicate unavailable data.",
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "caaga-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "lengthmm",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "noValue": "—",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 80,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "pointSize": 4,
+            "spanNulls": false,
+            "barAlignment": 1
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "caaga-postgres"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series",
+          "rawSql": "SELECT t AS time, rain_mm AS \"Rain\"\nFROM generate_series(date_bin(interval '1 hour', $__timeFrom()::timestamptz, timestamptz '2000-01-01 UTC'), $__timeTo()::timestamptz, interval '1 hour') t\nLEFT JOIN hourly_rain ON interval_start = t\nORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Wind and gusts",
+      "type": "timeseries",
+      "description": "Gaps indicate unavailable data.",
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "caaga-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "velocitymph",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "noValue": "—",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "pointSize": 4,
+            "spanNulls": false,
+            "barAlignment": 1
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "caaga-postgres"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series",
+          "rawSql": "SELECT t AS time, wind_mph AS \"Speed\", gust_mph AS \"Gust\"\nFROM generate_series(date_bin(interval '5 minutes', $__timeFrom()::timestamptz, timestamptz '2000-01-01 UTC'), $__timeTo()::timestamptz, interval '5 minutes') t\nLEFT JOIN observations ON interval_start = t\nORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Wind direction · from",
+      "type": "timeseries",
+      "description": "North 0°, east 90°, south 180°, west 270°. Calm periods may have no bearing.",
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "caaga-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "degree",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          },
+          "noValue": "—",
+          "min": 0,
+          "max": 360,
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 0,
+            "showPoints": "always",
+            "pointSize": 4,
+            "spanNulls": false,
+            "barAlignment": 1
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "caaga-postgres"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series",
+          "rawSql": "SELECT t AS time, wind_from_deg AS \"Bearing\"\nFROM generate_series(date_bin(interval '5 minutes', $__timeFrom()::timestamptz, timestamptz '2000-01-01 UTC'), $__timeTo()::timestamptz, interval '5 minutes') t\nLEFT JOIN observations ON interval_start = t\nORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Relative humidity",
+      "type": "timeseries",
+      "description": "Gaps indicate unavailable data.",
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "caaga-postgres"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "noValue": "—",
+          "min": 0,
+          "max": 100,
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 2,
+            "showPoints": "never",
+            "pointSize": 4,
+            "spanNulls": false,
+            "barAlignment": 1
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "caaga-postgres"
+          },
+          "rawQuery": true,
+          "editorMode": "code",
+          "format": "time_series",
+          "rawSql": "SELECT t AS time, humidity_pct AS \"Humidity\"\nFROM generate_series(date_bin(interval '5 minutes', $__timeFrom()::timestamptz, timestamptz '2000-01-01 UTC'), $__timeTo()::timestamptz, interval '5 minutes') t\nLEFT JOIN observations ON interval_start = t\nORDER BY 1"
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "type": "link",
+      "title": "Long term",
+      "url": "/d/caaga-long-term/",
+      "keepTime": false
+    },
+    {
+      "type": "link",
+      "title": "Year comparison",
+      "url": "/d/caaga-comparison/",
+      "keepTime": false
+    }
+  ]
+}
