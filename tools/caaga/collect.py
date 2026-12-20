@@ -9,14 +9,14 @@ import psycopg2
 from psycopg2.extras import execute_values
 
 
-def fetch():
+def fetch(path="/index.html"):
     # A single request, including on errors, throttling or redirects.
     conn = HTTPSConnection("www.caagawx.org", timeout=20)
     try:
         conn.request(
             "GET",
-            "/index.html",
-            headers={"User-Agent": "CAAGA-member-weather/1.0 (4 visits/day)"},
+            path,
+            headers={"User-Agent": "CAAGA-member-weather/1.0"},
         )
         response = conn.getresponse()
         if response.status != 200:
@@ -29,13 +29,23 @@ def fetch():
         conn.close()
 
 
+def chart(page, name, unit):
+    before, marker, after = page.partition(f'name: "{name}"')
+    if not marker or f'+ "{unit}"' not in before.rsplit("yaxis:", 1)[-1]:
+        raise ValueError(f"Missing or unexpected units for {name}")
+    body = after.split("data:", 1)[1].split("}", 1)[0].strip()
+    rows = json.loads(re.sub(r",\s*\]$", "]", body))
+    return rows
+
+
+def wind_vectors(page):
+    raw = page.split("var raw_data = ", 1)[1].split(";", 1)[0].strip()
+    return json.loads(re.sub(r",\s*\]$", "]", raw.replace("'", '"')))
+
+
 def parse(page):
     def series(name, unit, step=300):
-        before, marker, after = page.partition(f'name: "{name}"')
-        if not marker or f'+ "{unit}"' not in before.rsplit("yaxis:", 1)[-1]:
-            raise ValueError(f"Missing or unexpected units for {name}")
-        body = after.split("data:", 1)[1].split("}", 1)[0].strip()
-        rows = json.loads(re.sub(r",\s*\]$", "]", body))
+        rows = chart(page, name, unit)
         times = [t for t, _ in rows]
         if not times or any(b - a != step for a, b in itertools.pairwise(times)):
             raise ValueError(f"Invalid timestamps for {name}")
@@ -47,8 +57,7 @@ def parse(page):
     rain = series("Rain", " cm", 3600)
     # The wind rose has unrounded speeds and bearings but no timestamps.
     # Check alignment against the timestamped gust chart before joining.
-    raw = page.split("var raw_data = ", 1)[1].split(";", 1)[0].strip()
-    vectors = json.loads(re.sub(r",\s*\]$", "]", raw.replace("'", '"')))
+    vectors = wind_vectors(page)
     observations = []
     for (t, temp), (h, rh), (g, gust), wind in zip(
         temps, humidity, gusts, vectors, strict=True

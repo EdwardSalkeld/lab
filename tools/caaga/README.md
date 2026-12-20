@@ -21,3 +21,28 @@ Inspect with `journalctl -u caaga` and
 `sudo -u caaga psql -c 'SELECT max(interval_start) FROM observations'`.
 Run offline tests with psycopg2 installed using
 `python -m unittest discover -s tools/caaga` from the repo root.
+
+## Manual historical import
+
+The [archive](https://www.caagawx.org/archive.html) links one HTML page per
+year from 2024. On Partridge, choose one listed year at a time. Preview it,
+then reuse the same saved page for the write. No timer runs this command.
+
+```sh
+cache=$(sudo -u caaga mktemp -d)
+sudo -u caaga caaga-backfill 2025 --file "$cache/2025.html"
+sudo -u caaga caaga-backfill 2025 --file "$cache/2025.html" --apply
+sudo -u caaga psql -c 'SELECT count(*), min(local_date), max(local_date) FROM daily_archive'
+```
+
+Use a fresh directory for a newer snapshot. Without a file each invocation
+makes one request. No retries or redirects. Stop on server errors or throttling.
+An import commits the year in one transaction and leaves existing dates alone.
+
+Use `daily_archive` separately from the rolling tables. The annual charts
+contain London calendar days, including 23 and 25 hour days. Today, future
+dates and wholly empty days are skipped. Partial days retain NULL fields.
+Rain is converted from cm to mm. Temperature is daily min/max. Humidity and
+`wind_speed_chart_mph` preserve the station's chart values without assuming
+their aggregation. Mean wind speed and bearing come from the wind rose.
+Never add archive rainfall to hourly rainfall for the same day.
