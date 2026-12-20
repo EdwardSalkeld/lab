@@ -117,6 +117,9 @@
       };
 
       packages.${system} = {
+        # Installer target only until the VM can receive switches from fourth.
+        heron-bootstrap =
+          (mkHost "heron" { specialArgs.codexPackage = pkgsUnstable.codex; }).config.system.build.toplevel;
         inherit (pkgs)
           bbmb-server
           bitwarden-mirror
@@ -143,6 +146,8 @@
           partridgeGrafanaDashboards = partridgeGrafanaJson "dashboards" partridgeGrafanaProvision.dashboards.settings;
         in
         {
+          heron-bootstrap = self.packages.${system}.heron-bootstrap;
+
           lab-python = pkgs.runCommand "lab-python-check" { } (
             pkgs.lib.concatMapStringsSep "\n" (host: ''
               ${self.nixosConfigurations.${host}.config.system.path}/bin/python3 -c '

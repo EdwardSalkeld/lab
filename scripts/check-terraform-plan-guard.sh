@@ -98,7 +98,11 @@ for address in "${addresses[@]}"; do
 
   expect 1 "$address" '["delete","create"]'
   expect 1 "$address" '["create","delete"]'
-  expect 1 "$address" '["create"]'
+  if [[ "$address" == "proxmox_virtual_environment_vm.heron" ]]; then
+    expect 0 "$address" '["create"]'
+  else
+    expect 1 "$address" '["create"]'
+  fi
   expect 1 "$address" '["delete"]'
   expect 1 "$address" '["forget"]'
   expect 0 "$address" '["no-op"]'
@@ -169,4 +173,4 @@ if [[ "$failures" -ne 0 ]]; then
   exit 1
 fi
 
-echo "PASS: plan guard refuses create/delete and unlisted updates on ${addresses[*]}"
+echo "PASS: plan guard enforces bootstrap and update rules on ${addresses[*]}"

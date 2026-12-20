@@ -7,6 +7,7 @@ Active resources:
 - `proxmox_virtual_environment_vm.partridge`
 - `proxmox_virtual_environment_vm.magpie`
 - `proxmox_virtual_environment_vm.kite`
+- `proxmox_virtual_environment_vm.heron` ([installer stage](../docs/heron.md))
 
 ## State And Running Terraform
 
@@ -21,7 +22,7 @@ Terraform runs on fourth: a plan for each pull request that touches this
 directory, and an apply on each merge to `main` that touches it. To see what a change would do,
 open a pull request and read its `terraform-plan` check.
 
-[imports.tf](imports.tf) names the Proxmox ID of each VM. If the state is ever
+[imports.tf](imports.tf) names the Proxmox ID of each installed VM. Record Heron there after creation. If the state is ever
 lost, the next apply rebuilds it from those blocks, so the bucket holds nothing
 that cannot be recovered.
 

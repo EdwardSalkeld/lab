@@ -16,9 +16,12 @@ unsafe_changes="$(jq -r '
     | select(
         .address == "proxmox_virtual_environment_vm.kite"
         or .address == "proxmox_virtual_environment_vm.magpie"
+        or .address == "proxmox_virtual_environment_vm.heron"
         or .address == "proxmox_virtual_environment_vm.partridge"
       )
     | select(any(.change.actions[]; . == "create" or . == "delete" or . == "forget"))
+    # Bootstrap only. Remove this exception once Heron has a Proxmox ID.
+    | select(.address != "proxmox_virtual_environment_vm.heron" or .change.actions != ["create"])
     | "\(.address): \(.change.actions | join(","))"
   ' "$plan_json")"
 
@@ -52,6 +55,7 @@ unsafe_updates="$(jq -r --rawfile allowlist "$allowlist" '
     | select(
         .address == "proxmox_virtual_environment_vm.kite"
         or .address == "proxmox_virtual_environment_vm.magpie"
+        or .address == "proxmox_virtual_environment_vm.heron"
         or .address == "proxmox_virtual_environment_vm.partridge"
       )
     | select(any(.change.actions[]; . == "update"))
