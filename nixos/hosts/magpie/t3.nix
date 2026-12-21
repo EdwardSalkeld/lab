@@ -11,6 +11,7 @@ let
     t3
     codexPackage
     pkgs.claude-code
+    pkgs.openssl
     pkgs.uv
   ];
 in
