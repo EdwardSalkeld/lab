@@ -235,7 +235,7 @@ command passes it the host's name.
 
 The store is the only place that holds every value, so fourth also exports it
 each night. It lists every secret the machine account can read, encrypts the
-list with age to the `vault_backup` SSH key before it leaves fourth, and sends
+list with age before it leaves fourth, to Ed's SSH key on each Mac, and sends
 the result to Kite as the `lab-secrets-export` user. That user's only command is
 [`tools/lab-secrets/store_export.py`](../tools/lab-secrets/store_export.py),
 from [`nixos/hosts/kite/lab-secrets-export.nix`](../nixos/hosts/kite/lab-secrets-export.nix),
@@ -253,10 +253,10 @@ and it accepts only fourth's secrets key.
 - An export decrypts to the JSON that `bws secret list` prints: one object per
   secret, with its `key`, `value` and `note`.
 
-To read one, with the `vault_backup` private key:
+To read one on either Mac, with that Mac's SSH key:
 
 ```sh
-age -d -i <vault_backup private key> lab-secrets-2026-12-22.age | jq -r '.[].key'
+age -d -i ~/.ssh/id_ed25519 lab-secrets-2026-12-22.age | jq -r '.[].key'
 ```
 
 Run the receiver's and writer's tests with:
