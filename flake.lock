@@ -22,16 +22,16 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1797790156,
-        "narHash": "sha256-sM5rQ+Lao2dMx2i6D34BOil5B27MN9wi/Y6c7bwia1k=",
+        "lastModified": 1797840567,
+        "narHash": "sha256-9RMK1b/ymNVod//Y+gjgpg/RjbK+2XUnYxbJGEYvm4Y=",
         "owner": "EdwardSalkeld",
         "repo": "chatting",
-        "rev": "a03c612768538190fd0ff74a286d791620404f05",
+        "rev": "27d88b1cf461912cd5a7ea8cabc8041730a2190f",
         "type": "github"
       },
       "original": {
         "owner": "EdwardSalkeld",
-        "ref": "v0.1.920",
+        "ref": "v0.1.923",
         "repo": "chatting",
         "type": "github"
       }
@@ -106,11 +106,11 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1796465000,
-        "narHash": "sha256-XLk/3XG8HewsCup96zvoSelliDgIY5J/uQJTBHFRLLk=",
+        "lastModified": 1797089183,
+        "narHash": "sha256-8pBgmprtVWV3hA7J31K7NwHl9W8G9B27mjrBEAHa/yM=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "c8885d2a398f53541d10ffc942829889bb43c941",
+        "rev": "ff8c1669a92f2e940794464130164ea73ed8c9a6",
         "type": "github"
       },
       "original": {
