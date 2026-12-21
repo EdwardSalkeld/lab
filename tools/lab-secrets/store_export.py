@@ -3,13 +3,15 @@
 
 Run as the forced command of fourth's secrets key for Kite's
 lab-secrets-export user. fourth encrypts the export with age before it leaves
-fourth, so this only ever handles ciphertext. It checks that stdin looks like
-an age file, writes it as lab-secrets-<UTC date>.age and keeps the newest
---keep exports. docs/lab-secrets.md describes the export.
+fourth, so this only ever handles ciphertext. stdin is one line,
+"<length> <sha256>", then exactly that many bytes of an age file. Only an
+export that arrives whole and matches is written, as lab-secrets-<UTC
+date>.age, and the newest --keep are kept. docs/lab-secrets.md describes the export.
 """
 
 import argparse
 import fcntl
+import hashlib
 import os
 import re
 import secrets
@@ -23,6 +25,7 @@ MAX_EXPORT = 8 * 1024 * 1024
 AGE_HEADER = b"age-encryption.org/v1\n"
 EXPORT_NAME = re.compile(r"lab-secrets-\d{4}-\d{2}-\d{2}\.age")
 TEMP_PREFIX = ".lab-secrets-export-tmp-"
+FRAME = re.compile(rb"(\d{1,8}) ([0-9a-f]{64})\n")
 
 
 class Rejected(Exception):
@@ -30,9 +33,20 @@ class Rejected(Exception):
 
 
 def read_export(stdin):
-    data = stdin.read(MAX_EXPORT + 1)
-    if len(data) > MAX_EXPORT:
+    # A cut-off upload would otherwise replace that day's good export.
+    frame = FRAME.fullmatch(stdin.readline(100))
+    if not frame:
+        raise Rejected("export does not start with its length and sha256")
+    length, digest = int(frame.group(1)), frame.group(2).decode()
+    if length > MAX_EXPORT:
         raise Rejected(f"export is over {MAX_EXPORT} bytes")
+    data = stdin.read(length)
+    if len(data) != length:
+        raise Rejected(f"export ended after {len(data)} of {length} bytes")
+    if stdin.read(1):
+        raise Rejected(f"export is longer than {length} bytes")
+    if hashlib.sha256(data).hexdigest() != digest:
+        raise Rejected("export does not match its sha256")
     if not data.startswith(AGE_HEADER):
         raise Rejected("export is not an age-encrypted file")
     if len(data) == len(AGE_HEADER):

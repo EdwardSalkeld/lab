@@ -245,8 +245,11 @@ and it accepts only fourth's secrets key.
   `lab-secrets-<UTC date>.age`. A second export on the same day replaces the
   first, and the newest 60 are kept. Being under `/data/full`, they also go
   off-site with Kite's restic backup and to fourth's local copy of the disk.
-- The writer refuses anything that is not a binary age file, or is over
-  8 MiB, and writes nothing then. It prints the file name and size only.
+- fourth sends a line with the export's length and SHA-256, then the export.
+  The writer saves it only if exactly that many bytes arrive and match, so an
+  upload cut off partway cannot replace that day's good export. It also
+  refuses anything that is not a binary age file or is over 8 MiB, and writes
+  nothing then. It prints the file name and size only.
 - An export decrypts to the JSON that `bws secret list` prints: one object per
   secret, with its `key`, `value` and `note`.
 
