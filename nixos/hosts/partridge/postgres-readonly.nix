@@ -23,8 +23,8 @@ let
   secretPath = config.alcachofa.labSecrets.files."postgres-readonly-password".path;
 in
 {
-  # Magpie's chatting worker env (magpie_chatting_worker_env) holds the same
-  # password.
+  # Billy's scripts on Magpie keep their own copy of this password, outside
+  # the lab secrets store.
   alcachofa.labSecrets.files."postgres-readonly-password" = {
     content = "partridge_postgres_readonly_password";
     owner = "postgres";
