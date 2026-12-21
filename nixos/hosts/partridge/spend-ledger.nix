@@ -14,15 +14,9 @@ in
 {
   # Magpie's chatting handler holds the same token, in the secrets store's
   # magpie_chatting_handler_env.
-  sops.secrets."spend-ledger/ingest-token" = {
-    sopsFile = ../magpie/secrets/chatting-ledger.json;
-    key = "ledger_ingest_token";
-  };
-  sops.templates."spend-ledger-ingest.env" = {
-    mode = "0400";
-    content = ''
-      LEDGER_INGEST_TOKEN=${config.sops.placeholder."spend-ledger/ingest-token"}
-    '';
+  alcachofa.labSecrets.files."spend-ledger-ingest.env" = {
+    env.LEDGER_INGEST_TOKEN = "partridge_ledger_ingest_token";
+    restartUnits = [ "spend-ledger.service" ];
   };
   users.groups.${user} = { };
   users.users.${user} = {
@@ -47,8 +41,8 @@ in
     ];
   };
 
-  # Generate browser credentials on the host. The shared SOPS-managed ingestion
-  # token below overrides the fallback token in this file.
+  # Generate browser credentials on the host. The shared ingestion token from
+  # the secrets store overrides the fallback token in this file.
   systemd.services.spend-ledger-secrets = {
     description = "Create spend ledger credentials on first start";
     before = [ "spend-ledger.service" ];
@@ -97,7 +91,7 @@ in
       Group = user;
       EnvironmentFile = [
         credentials
-        config.sops.templates."spend-ledger-ingest.env".path
+        config.alcachofa.labSecrets.files."spend-ledger-ingest.env".path
       ];
       ExecStartPre = "${spendLedgerPackages.migrate}/bin/spend-ledger-migrate upgrade head";
       ExecStart = "${spendLedgerPackages.api}/bin/spend-ledger";

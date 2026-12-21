@@ -20,12 +20,13 @@ let
   hbaRule = db: cidr: "host ${db} ${role} ${cidr} scram-sha-256";
   hbaRules = lib.concatMap (db: map (hbaRule db) clientCidrs) readableDbs;
   psql = "${config.services.postgresql.package}/bin/psql";
-  secretPath = config.sops.secrets."postgres-readonly/readonly_password".path;
+  secretPath = config.alcachofa.labSecrets.files."postgres-readonly-password".path;
 in
 {
-  sops.secrets."postgres-readonly/readonly_password" = {
-    sopsFile = ./secrets/postgres-readonly.yaml;
-    key = "readonly_password";
+  # Billy's scripts on Magpie keep their own copy of this password, outside
+  # the lab secrets store.
+  alcachofa.labSecrets.files."postgres-readonly-password" = {
+    content = "partridge_postgres_readonly_password";
     owner = "postgres";
     group = "postgres";
   };

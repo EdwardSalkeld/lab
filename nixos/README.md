@@ -286,21 +286,19 @@ addresses, with `scram-sha-256` passwords:
 MCM's database URL is set in `nixos/hosts/kite/mcm.nix` from the
 `alcachofa.kite.mcm.databaseHost` option, without a password. MCM gets the
 role's password as `PGPASSWORD` from the secrets store's `mcm_db_password`
-(see [`docs/lab-secrets.md`](../docs/lab-secrets.md)). Partridge still sets the
-role's password from a sops file, which must hold the same value:
-
-```text
-nixos/hosts/partridge/secrets/mcm-db.yaml
-```
-
-`mcm-db-setup.service` on Partridge sets the role's password from that file at
-every switch. To rotate it, change Partridge's file and deploy, then change
-`mcm_db_password` in the store and push. MCM cannot reach its database between
-the two.
+(see [`docs/lab-secrets.md`](../docs/lab-secrets.md)). Partridge gets the same
+entry as `/var/lib/lab-secrets/mcm-db-password`, and `mcm-db-setup.service`
+sets the role's password from it. A push that changes the file restarts that
+unit on Partridge and MCM's services on Kite, so to rotate the password,
+change `mcm_db_password` in the store and push.
 
 The chatting worker on Magpie gets the host from `OCTOPUS_PG_HOST` in
-`nixos/hosts/magpie/chatting.nix`; its `billy_ro` password is in
-`nixos/hosts/partridge/secrets/postgres-readonly.yaml` on the server side.
+`nixos/hosts/magpie/chatting.nix`; the scripts that use it keep the `billy_ro`
+password in Billy's own store, outside this repo. Partridge sets the role's
+password from the secrets store's `partridge_postgres_readonly_password`,
+which must hold the same value.
+`postgres-readonly-setup.service` applies it at every switch, or when started
+by hand after a push.
 
 ## PostgreSQL Backups
 
@@ -311,14 +309,11 @@ host and path group, so it also prunes the Forgejo snapshots in the same
 repository. A restic check with `--read-data-subset=10%` runs weekly on
 Wednesday at 05:15.
 
-The Backblaze/restic credentials live in:
-
-```text
-nixos/hosts/partridge/secrets/postgres-backup.yaml
-```
-
-Edit them with `sops` before deploying real backups. The required values are
-shown in `postgres-backup.yaml.example`.
+The Backblaze and restic credentials are one entry in the secrets store,
+`partridge_backup_env`, which fourth pushes as
+`/var/lib/lab-secrets/postgres-backup-restic.env`. It is an env file setting
+`RESTIC_REPOSITORY` (`b2:<bucket>:/partridge-postgres`), `RESTIC_PASSWORD`,
+`B2_ACCOUNT_ID` and `B2_ACCOUNT_KEY`. The Forgejo backup uses the same file.
 
 Useful commands on `partridge`:
 
@@ -637,9 +632,13 @@ items and folders, permanently deletes items first and folders second, then
 imports a fresh Bitwarden JSON export. The temporary plaintext export lives in
 `/run/bitwarden-mirror` and is removed on success and failure.
 
-Secrets are expected in `nixos/hosts/partridge/secrets/bitwarden-mirror.yaml`
-as a sops-encrypted document with the keys shown in the adjacent `.example`
-file, encrypted to the recipients in `.sops.yaml`.
+Its credentials are one entry in the secrets store,
+`partridge_bitwarden_mirror_env`, which fourth pushes as
+`/var/lib/lab-secrets/bitwarden-mirror.env`. It is an env file setting
+`SOURCE_BW_CLIENTID`, `SOURCE_BW_CLIENTSECRET`, `SOURCE_BW_MASTER_PASSWORD`,
+`DEST_BW_CLIENTID`, `DEST_BW_CLIENTSECRET` and `DEST_BW_MASTER_PASSWORD`.
+`scripts/bitwarden-mirror-dry-run.sh <env file>` runs the mirror locally from
+a copy of that entry.
 
 ## Building An Image Later
 

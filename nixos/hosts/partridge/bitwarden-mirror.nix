@@ -10,53 +10,13 @@ let
   group = "bitwarden-mirror";
 in
 {
-  sops.defaultSopsFile = ./secrets/bitwarden-mirror.yaml;
-
-  sops.secrets = {
-    "bitwarden-mirror/source_bw_clientid" = {
-      key = "source_bw_clientid";
-      owner = user;
-      inherit group;
-    };
-    "bitwarden-mirror/source_bw_clientsecret" = {
-      key = "source_bw_clientsecret";
-      owner = user;
-      inherit group;
-    };
-    "bitwarden-mirror/source_bw_master_password" = {
-      key = "source_bw_master_password";
-      owner = user;
-      inherit group;
-    };
-    "bitwarden-mirror/dest_bw_clientid" = {
-      key = "dest_bw_clientid";
-      owner = user;
-      inherit group;
-    };
-    "bitwarden-mirror/dest_bw_clientsecret" = {
-      key = "dest_bw_clientsecret";
-      owner = user;
-      inherit group;
-    };
-    "bitwarden-mirror/dest_bw_master_password" = {
-      key = "dest_bw_master_password";
-      owner = user;
-      inherit group;
-    };
-  };
-
-  sops.templates."bitwarden-mirror.env" = {
+  # One store entry holds the whole env file: SOURCE_BW_CLIENTID,
+  # SOURCE_BW_CLIENTSECRET, SOURCE_BW_MASTER_PASSWORD and the same three for
+  # DEST_BW_.
+  alcachofa.labSecrets.files."bitwarden-mirror.env" = {
+    content = "partridge_bitwarden_mirror_env";
     owner = user;
     inherit group;
-    mode = "0400";
-    content = ''
-      SOURCE_BW_CLIENTID=${config.sops.placeholder."bitwarden-mirror/source_bw_clientid"}
-      SOURCE_BW_CLIENTSECRET=${config.sops.placeholder."bitwarden-mirror/source_bw_clientsecret"}
-      SOURCE_BW_MASTER_PASSWORD=${config.sops.placeholder."bitwarden-mirror/source_bw_master_password"}
-      DEST_BW_CLIENTID=${config.sops.placeholder."bitwarden-mirror/dest_bw_clientid"}
-      DEST_BW_CLIENTSECRET=${config.sops.placeholder."bitwarden-mirror/dest_bw_clientsecret"}
-      DEST_BW_MASTER_PASSWORD=${config.sops.placeholder."bitwarden-mirror/dest_bw_master_password"}
-    '';
   };
 
   users.groups.${group} = { };
@@ -82,7 +42,7 @@ in
       Type = "oneshot";
       User = user;
       Group = group;
-      EnvironmentFile = config.sops.templates."bitwarden-mirror.env".path;
+      EnvironmentFile = config.alcachofa.labSecrets.files."bitwarden-mirror.env".path;
       ExecStart = "${bitwardenMirrorPackage}/bin/bitwarden-mirror";
       Restart = "on-failure";
       RestartSec = "15m";
