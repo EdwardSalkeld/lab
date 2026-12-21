@@ -414,7 +414,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   nix_format:
-    uses: ./.github/workflows/nix-format.yml
+    uses: $/.github/workflows/nix-format.yml
 
   # Only this job may report the required "nix" check on pull requests.
   nix:
