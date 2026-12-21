@@ -12,20 +12,10 @@ let
   psql = "${config.services.postgresql.package}/bin/psql";
 in
 {
-  sops.secrets."linear-export/linear_api_key" = {
-    sopsFile = ./secrets/linear-export.yaml;
-    key = "linear_api_key";
+  alcachofa.labSecrets.files."linear-export.env" = {
+    env.LINEAR_API_KEY = "partridge_linear_api_key";
     owner = user;
     inherit group;
-  };
-
-  sops.templates."linear-export.env" = {
-    owner = user;
-    inherit group;
-    mode = "0400";
-    content = ''
-      LINEAR_API_KEY=${config.sops.placeholder."linear-export/linear_api_key"}
-    '';
   };
 
   users.groups.${group} = { };
@@ -102,7 +92,7 @@ in
       Type = "oneshot";
       User = user;
       Group = group;
-      EnvironmentFile = config.sops.templates."linear-export.env".path;
+      EnvironmentFile = config.alcachofa.labSecrets.files."linear-export.env".path;
       ExecStart = "${linearExportPackage}/bin/linear-export";
       NoNewPrivileges = true;
       ProtectHome = true;

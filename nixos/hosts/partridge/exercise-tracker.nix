@@ -10,20 +10,10 @@ let
   psql = "${config.services.postgresql.package}/bin/psql";
 in
 {
-  sops.secrets."exercise-tracker/hevy_api_key" = {
-    sopsFile = ./secrets/exercise-tracker-hevy-sync.yaml;
-    key = "hevy_api_key";
+  alcachofa.labSecrets.files."exercise-tracker-hevy-sync.env" = {
+    env.EXERCISE_TRACKER_HEVY_API_KEY = "partridge_hevy_api_key";
     owner = user;
     inherit group;
-  };
-
-  sops.templates."exercise-tracker-hevy-sync.env" = {
-    owner = user;
-    inherit group;
-    mode = "0400";
-    content = ''
-      EXERCISE_TRACKER_HEVY_API_KEY=${config.sops.placeholder."exercise-tracker/hevy_api_key"}
-    '';
   };
 
   alcachofa.partridge.reverseProxy.routes.${domain}.port = port;
@@ -123,7 +113,7 @@ in
       Type = "oneshot";
       User = user;
       Group = group;
-      EnvironmentFile = config.sops.templates."exercise-tracker-hevy-sync.env".path;
+      EnvironmentFile = config.alcachofa.labSecrets.files."exercise-tracker-hevy-sync.env".path;
       ExecStart = "${exerciseTrackerPackage}/bin/exercise-tracker sync-hevy";
       NoNewPrivileges = true;
       PrivateTmp = true;

@@ -6,9 +6,9 @@ static HTTP server on `127.0.0.1:8787`; it is not open on the LAN or Internet.
 The Cloudflare tunnel and Access policy live in `site-private/infra/family-tunnel.tf`.
 
 The connector token comes from the sensitive HCP Terraform
-`family_tunnel_token` output. It is encrypted in
-`nixos/hosts/partridge/secrets/family-tunnel.yaml` and deployed by SOPS with
-the rest of Partridge's secrets. The service reads the decrypted file through
+`family_tunnel_token` output. It is stored as `partridge_family_tunnel_token`
+and pushed to Partridge as `/var/lib/lab-secrets/family-tunnel-token` (see
+[`lab-secrets.md`](lab-secrets.md)). The service reads that file through
 systemd credentials; the token never enters the Nix store.
 
 After deploying lab, check `http://127.0.0.1:8787/` on Partridge first. Then

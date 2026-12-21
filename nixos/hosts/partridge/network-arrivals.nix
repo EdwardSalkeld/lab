@@ -26,16 +26,15 @@ let
   psql = "${config.services.postgresql.package}/bin/psql";
 in
 {
-  # Reuse the encrypted monitoring credential, in a separately owned template.
+  # Reuse the monitoring credential, in a separately owned file.
   # Required OPNsense privileges are granted; see the runbook.
-  sops.templates."network-arrivals.env" = {
+  alcachofa.labSecrets.files."network-arrivals.env" = {
+    env = {
+      OPNSENSE_API_KEY = "partridge_opnsense_api_key";
+      OPNSENSE_API_SECRET = "partridge_opnsense_api_secret";
+    };
     owner = user;
     group = user;
-    mode = "0400";
-    content = ''
-      OPNSENSE_API_KEY=${config.sops.placeholder."opnsense-exporter/api_key"}
-      OPNSENSE_API_SECRET=${config.sops.placeholder."opnsense-exporter/api_secret"}
-    '';
   };
   users.groups.${user} = { };
   users.users.${user} = {
@@ -88,7 +87,7 @@ in
       Type = "oneshot";
       User = user;
       Group = user;
-      EnvironmentFile = config.sops.templates."network-arrivals.env".path;
+      EnvironmentFile = config.alcachofa.labSecrets.files."network-arrivals.env".path;
       ExecStart = "${python}/bin/python ${source}/collector.py ${settings}";
       StateDirectory = "network-arrivals";
       StateDirectoryMode = "0755"; # node-exporter reads only the aggregate .prom file.

@@ -10,9 +10,9 @@ let
   '';
 in
 {
-  sops.secrets."family-tunnel/token" = {
-    sopsFile = ./secrets/family-tunnel.yaml;
-    key = "token";
+  alcachofa.labSecrets.files."family-tunnel-token" = {
+    content = "partridge_family_tunnel_token";
+    restartUnits = [ "family-tunnel.service" ];
   };
 
   # Temporary origin for the first stage. It is only reachable on loopback.
@@ -31,7 +31,7 @@ in
     };
   };
 
-  # SOPS materialises the token outside the Nix store. Pass it through
+  # The token file is root-only and outside the Nix store. Pass it through
   # systemd's credential directory to the connector.
   systemd.services.family-tunnel = {
     description = "Cloudflare Tunnel connector for family.salkeld.net";
@@ -48,7 +48,7 @@ in
       # --post-quantum refuses a classical key exchange instead of falling
       # back to one. It also pins the transport to QUIC (UDP 7844 outbound).
       ExecStart = "${pkgs.cloudflared}/bin/cloudflared tunnel run --post-quantum --token-file \${CREDENTIALS_DIRECTORY}/tunnel-token";
-      LoadCredential = "tunnel-token:${config.sops.secrets."family-tunnel/token".path}";
+      LoadCredential = "tunnel-token:${config.alcachofa.labSecrets.files."family-tunnel-token".path}";
       DynamicUser = true;
       ProtectSystem = "strict";
       ProtectHome = true;
