@@ -37,6 +37,11 @@ in
     packages = tools;
   };
 
+  alcachofa.labSecrets.files."t3.env" = {
+    env.BILLY_MEMORY_SECRET_PASSPHRASE = "magpie_t3_billy_memory";
+    restartUnits = [ "t3.service" ];
+  };
+
   systemd.services.t3 = {
     description = "T3 Code backend";
     wantedBy = [ "srv-t3.mount" ];
@@ -55,6 +60,8 @@ in
       inherit (config.environment.sessionVariables) NIX_LD NIX_LD_LIBRARY_PATH;
     };
     serviceConfig = {
+      # Keep T3 available before fourth delivers the first secret bundle.
+      EnvironmentFile = "-${config.alcachofa.labSecrets.files."t3.env".path}";
       User = "t3";
       Group = "t3";
       WorkingDirectory = "/srv/t3/home";
