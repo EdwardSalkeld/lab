@@ -78,7 +78,6 @@
           }
           // specialArgs;
           modules = [
-            ./nixos/modules/sops-cleanup.nix
             ./nixos/modules/lab-secrets.nix
             ./nixos/modules/holding-page.nix
             ./nixos/modules/journal-logging.nix
