@@ -7,7 +7,7 @@ in
 {
   imports = [ ../../modules/web-tls.nix ];
 
-  alcachofa.webTls.cloudflareTokenSopsFile = ./secrets/acme-cloudflare.yaml;
+  alcachofa.webTls.cloudflareTokenStoreKey = "partridge_acme_cloudflare_token";
 
   networking.firewall.allowedTCPPorts = [
     80

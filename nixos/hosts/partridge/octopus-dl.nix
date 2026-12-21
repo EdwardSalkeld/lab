@@ -20,20 +20,11 @@ in
   # or trigger API are reachable directly from the network.
   alcachofa.partridge.reverseProxy.routes.${triggerDomain}.port = triggerPort;
 
-  sops.secrets."octopus-dl/octopus_api_key" = {
-    sopsFile = ./secrets/octopus-dl.yaml;
-    key = "octopus_api_key";
+  alcachofa.labSecrets.files."octopus-dl.env" = {
+    env.OCTOPUS_API_KEY = "partridge_octopus_api_key";
     owner = user;
     inherit group;
-  };
-
-  sops.templates."octopus-dl.env" = {
-    owner = user;
-    inherit group;
-    mode = "0400";
-    content = ''
-      OCTOPUS_API_KEY=${config.sops.placeholder."octopus-dl/octopus_api_key"}
-    '';
+    restartUnits = [ "octopus-dl-trigger.service" ];
   };
 
   users.groups.${group} = { };
@@ -131,7 +122,7 @@ in
       Type = "oneshot";
       User = user;
       Group = group;
-      EnvironmentFile = config.sops.templates."octopus-dl.env".path;
+      EnvironmentFile = config.alcachofa.labSecrets.files."octopus-dl.env".path;
       ExecStart = "${octopusDlPackage}/bin/octopus-dl";
       NoNewPrivileges = true;
       ProtectHome = true;
@@ -160,7 +151,7 @@ in
     serviceConfig = {
       User = user;
       Group = group;
-      EnvironmentFile = config.sops.templates."octopus-dl.env".path;
+      EnvironmentFile = config.alcachofa.labSecrets.files."octopus-dl.env".path;
       ExecStart = "${octopusDlPackage}/bin/octopus-dl -listen-addr 127.0.0.1:${toString triggerPort}";
       Restart = "on-failure";
       NoNewPrivileges = true;

@@ -8,27 +8,14 @@ let
   opnsenseAddress = "10.4.1.1";
 in
 {
-  sops.secrets."opnsense-exporter/api_key" = {
-    sopsFile = ./secrets/opnsense-exporter.yaml;
-    key = "api_key";
+  alcachofa.labSecrets.files."opnsense-exporter.env" = {
+    env = {
+      OPNSENSE_EXPORTER_OPS_API_KEY = "partridge_opnsense_api_key";
+      OPNSENSE_EXPORTER_OPS_API_SECRET = "partridge_opnsense_api_secret";
+    };
     owner = user;
     inherit group;
-  };
-  sops.secrets."opnsense-exporter/api_secret" = {
-    sopsFile = ./secrets/opnsense-exporter.yaml;
-    key = "api_secret";
-    owner = user;
-    inherit group;
-  };
-
-  sops.templates."opnsense-exporter.env" = {
-    owner = user;
-    inherit group;
-    mode = "0400";
-    content = ''
-      OPNSENSE_EXPORTER_OPS_API_KEY=${config.sops.placeholder."opnsense-exporter/api_key"}
-      OPNSENSE_EXPORTER_OPS_API_SECRET=${config.sops.placeholder."opnsense-exporter/api_secret"}
-    '';
+    restartUnits = [ "opnsense-exporter.service" ];
   };
 
   users.groups.${group} = { };
@@ -52,7 +39,7 @@ in
     serviceConfig = {
       User = user;
       Group = group;
-      EnvironmentFile = config.sops.templates."opnsense-exporter.env".path;
+      EnvironmentFile = config.alcachofa.labSecrets.files."opnsense-exporter.env".path;
       # Disable collectors for services not running here (avoids noisy errors).
       # The live service inventory has dnsmasq and no Kea service. Do not query
       # unused Kea APIs or grant privileges just to suppress their 403 responses.
