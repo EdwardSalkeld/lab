@@ -413,10 +413,15 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
+  nix_format:
+    uses: $/.github/workflows/nix-format.yml
+
+  # Only this job may report the required "nix" check on pull requests.
   nix:
     name: nix
     needs:
       - changes
+      - nix_format
       - nix_checks
       - nix_hosts
       - nixos_build
@@ -427,7 +432,9 @@ jobs:
         env:
           changes: ${{ needs.changes.result }}
           nix_changed: ${{ needs.changes.outputs.nix }}
+          nix_format: ${{ needs.nix_format.result }}
           nix_checks: ${{ needs.nix_checks.result }}
+          hosts: ${{ needs.nix_hosts.outputs.hosts }}
           nix_hosts: ${{ needs.nix_hosts.result }}
           nixos_build: ${{ needs.nixos_build.result }}
         run: |
@@ -436,7 +443,12 @@ jobs:
             exit 1
           fi
 
-          if [[ "$nix_changed" != "true" ]]; then
+          if [[ "$nix_format" != "success" ]]; then
+            echo "nix-format result: $nix_format" >&2
+            exit 1
+          fi
+
+          if [[ "$nix_changed" == "false" ]]; then
             echo "No Nix changes."
             exit 0
           fi
@@ -451,11 +463,10 @@ jobs:
             exit 1
           fi
 
-          case "$nixos_build" in
-            success | skipped)
-              ;;
-            *)
-              echo "nixos-build result: $nixos_build" >&2
-              exit 1
-              ;;
-          esac
+          if [[ "$hosts" == "[]" && "$nixos_build" == "skipped" ]]; then
+            exit 0
+          fi
+          if [[ -z "$hosts" || "$nixos_build" != "success" ]]; then
+            echo "nixos-build result: $nixos_build for $hosts" >&2
+            exit 1
+          fi
