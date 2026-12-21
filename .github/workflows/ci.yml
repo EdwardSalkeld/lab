@@ -46,7 +46,6 @@ jobs:
               - 'terraform/**'
             nix:
               - '.github/workflows/**'
-              - '.sops.yaml'
               - 'deploy/nix-*.sh'
               - 'flake.lock'
               - 'flake.nix'
@@ -57,7 +56,6 @@ jobs:
               - 'scripts/check-*.py'
             nix_shared:
               - '.github/workflows/**'
-              - '.sops.yaml'
               - 'nixos/modules/**'
               - 'pkgs/**'
               - 'tools/**'
@@ -165,7 +163,7 @@ jobs:
                   exercise-tracker | linear-export | octopus-dl)
                     hosts+=(partridge)
                     ;;
-                  nixpkgs | nixpkgs-unstable | sops-nix | "")
+                  nixpkgs | nixpkgs-unstable | "")
                     shared_lock_change=true
                     ;;
                   *)

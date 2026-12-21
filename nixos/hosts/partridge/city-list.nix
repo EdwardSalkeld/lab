@@ -59,7 +59,7 @@ in
   ];
 
   # Django only uses the key to sign admin sessions, so generating it on the
-  # host keeps it out of SOPS; losing it in a rebuild just logs the admin out.
+  # host keeps it out of the secrets store; losing it in a rebuild just logs the admin out.
   systemd.services.city-list-secrets = {
     description = "Create the City List secret key on first start";
     before = [ "city-list.service" ];

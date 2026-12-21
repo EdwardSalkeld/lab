@@ -80,7 +80,6 @@ Start here:
 - `terraform/README.md` for Terraform commands.
 - `nixos/README.md` for NixOS host configuration and deploy commands.
 - [Chatting on Lab](docs/chatting.md) for runtime upgrades, services, retention and webhook ingress.
-- [Hybrid age keys for sops](docs/sops-hybrid-keys.md) for the hosts' age keys and re-keying the secrets.
 - [Lab secrets](docs/lab-secrets.md) for secret env files that fourth pushes to hosts, and the manifest it reads.
 - `scripts/magpie-codex-reauth.sh` to restore chatting's Codex login on magpie.
 - `docs/wren-playbook.md` for the reusable pattern to recreate a disposable

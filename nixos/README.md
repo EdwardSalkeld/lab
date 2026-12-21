@@ -115,8 +115,8 @@ Both are mounted `nofail`, so the host still boots without them.
 - `chatting-worker.service`
 
 Nix builds the runtime from the pinned `chatting` and `bbmb` flake inputs and
-renders `/etc/chatting/handler.json`, `/etc/chatting/worker.json` and the
-sops-backed secret env files. Service state lives under
+renders `/etc/chatting/handler.json` and `/etc/chatting/worker.json`; fourth
+pushes their secret env files (see [`docs/lab-secrets.md`](../docs/lab-secrets.md)). Service state lives under
 `/var/lib/{bbmb,handler,worker}` and the worker's workspaces under
 `/srv/chatting/workspaces`. [Chatting on Lab](../docs/chatting.md) covers
 upgrades, services, retention and webhook ingress.
@@ -546,9 +546,8 @@ https://partridge.ts.alcachofa.faith
 TLS certificates are issued by Let's Encrypt through the NixOS ACME module
 using Cloudflare DNS-01 validation.
 
-The Cloudflare token is sops-encrypted in
-`nixos/hosts/partridge/secrets/acme-cloudflare.yaml`, and sops-nix renders it
-into the `acme-cloudflare.env` file the ACME module reads. The token needs Cloudflare `Zone:Read` and `DNS:Edit` permissions for the zone.
+The Cloudflare token is the secrets store's `partridge_acme_cloudflare_token`,
+which fourth pushes as the `acme-cloudflare.env` file the ACME module reads. The token needs Cloudflare `Zone:Read` and `DNS:Edit` permissions for the zone.
 DNS also needs to point `partridge.int.alcachofa.faith` and
 `partridge.ts.alcachofa.faith` at addresses reachable by the clients that will
 use them.

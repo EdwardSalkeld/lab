@@ -47,15 +47,8 @@ already deployed as `chatting/telegram_bot_token` and is reused.
 
 ## 3. Secrets — done
 
-`personal_jmap_token` is encrypted in
-`nixos/hosts/magpie/secrets/chatting-personal.json`, readable by Ed's two keys,
-the vault backup key and magpie's host key.
-
-It is a file of its own rather than another entry in `chatting.json` because
-adding a value to an existing sops file needs that file's data key, and so the
-private key of one of its recipients. Creating a new file needs only their
-public keys, which is why this could be done without unlocking anything. The
-Jev key lives in its own file for the same reason.
+`CHATTING_PERSONAL_JMAP_TOKEN` is in the secrets store's
+`magpie_chatting_handler_env`, which fourth pushes to Magpie.
 
 ## 4. Fill in the config — done
 

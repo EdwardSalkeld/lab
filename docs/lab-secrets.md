@@ -1,7 +1,7 @@
 # Lab secrets
 
-Hosts can receive secrets as files that fourth pushes over SSH, instead of
-decrypting them from the repo. The host side is
+Hosts receive their secrets as files that fourth pushes over SSH from the
+secrets store; the repo holds no secret values, encrypted or not. The host side is
 [`nixos/modules/lab-secrets.nix`](../nixos/modules/lab-secrets.nix), in every
 host's configuration. A host declares only names: which files it wants, which
 variables each holds and which secret in the store each variable comes from.
