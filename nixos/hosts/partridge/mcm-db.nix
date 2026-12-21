@@ -13,7 +13,7 @@ let
   # resolves to Partridge's tailnet address.
   tailnetClientCidr = "100.77.23.72/32";
   psql = "${config.services.postgresql.package}/bin/psql";
-  secretPath = config.sops.secrets."mcm-db/password".path;
+  secretPath = config.alcachofa.labSecrets.files."mcm-db-password".path;
 in
 {
   # Database for MCM on Kite. Its existing database and role retain their
@@ -21,13 +21,13 @@ in
   # lives on Partridge. Postgres already listens on all interfaces (see
   # scheduler-db.nix) — this adds the login role, its pg_hba rules and a password.
   # The role OWNS its database so the app can run its own Alembic migrations.
-  # The password is the sops secret below; Kite gets the same value from the
-  # secrets store as mcm_db_password (kite/mcm.nix).
-  sops.secrets."mcm-db/password" = {
-    sopsFile = ./secrets/mcm-db.yaml;
-    key = "password";
+  # The password is the store's mcm_db_password, which Kite also reads
+  # (kite/mcm.nix).
+  alcachofa.labSecrets.files."mcm-db-password" = {
+    content = "mcm_db_password";
     owner = "postgres";
     group = "postgres";
+    restartUnits = [ "mcm-db-setup.service" ];
   };
 
   services.postgresql.ensureDatabases = [ dbName ];
@@ -62,6 +62,8 @@ in
     wantedBy = [ "multi-user.target" ];
     serviceConfig = {
       Type = "oneshot";
+      # Stays active, so a push of a new password try-restarts it and sets it.
+      RemainAfterExit = true;
       User = "postgres";
       Group = "postgres";
     };

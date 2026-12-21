@@ -66,7 +66,7 @@ in
       "${stateDir}/data/sessions"
       "${stateDir}/data/repo-archive"
     ];
-    environmentFile = config.sops.templates."postgres-backup-restic.env".path;
+    environmentFile = config.alcachofa.labSecrets.files."postgres-backup-restic.env".path;
     # Wait out the exclusive locks of partridge-postgres's prune and the
     # weekly check instead of failing.
     extraBackupArgs = [ "--retry-lock 1h" ];

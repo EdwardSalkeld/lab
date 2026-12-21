@@ -1,44 +1,9 @@
 { config, ... }:
 
 {
-  sops.secrets = {
-    "postgres-backup/restic_repository" = {
-      sopsFile = ./secrets/postgres-backup.yaml;
-      key = "restic_repository";
-      owner = "root";
-      group = "root";
-    };
-    "postgres-backup/restic_password" = {
-      sopsFile = ./secrets/postgres-backup.yaml;
-      key = "restic_password";
-      owner = "root";
-      group = "root";
-    };
-    "postgres-backup/b2_account_id" = {
-      sopsFile = ./secrets/postgres-backup.yaml;
-      key = "b2_account_id";
-      owner = "root";
-      group = "root";
-    };
-    "postgres-backup/b2_account_key" = {
-      sopsFile = ./secrets/postgres-backup.yaml;
-      key = "b2_account_key";
-      owner = "root";
-      group = "root";
-    };
-  };
-
-  sops.templates."postgres-backup-restic.env" = {
-    owner = "root";
-    group = "root";
-    mode = "0400";
-    content = ''
-      RESTIC_REPOSITORY=${config.sops.placeholder."postgres-backup/restic_repository"}
-      RESTIC_PASSWORD=${config.sops.placeholder."postgres-backup/restic_password"}
-      B2_ACCOUNT_ID=${config.sops.placeholder."postgres-backup/b2_account_id"}
-      B2_ACCOUNT_KEY=${config.sops.placeholder."postgres-backup/b2_account_key"}
-    '';
-  };
+  # One store entry holds the whole env file: RESTIC_REPOSITORY,
+  # RESTIC_PASSWORD, B2_ACCOUNT_ID and B2_ACCOUNT_KEY.
+  alcachofa.labSecrets.files."postgres-backup-restic.env".content = "partridge_backup_env";
 
   services.postgresqlBackup = {
     enable = true;
@@ -52,7 +17,7 @@
   services.restic.backups = {
     partridge-postgres = {
       paths = [ "/var/backup/postgresql" ];
-      environmentFile = config.sops.templates."postgres-backup-restic.env".path;
+      environmentFile = config.alcachofa.labSecrets.files."postgres-backup-restic.env".path;
       initialize = true;
       pruneOpts = [
         "--keep-daily 3"
@@ -67,7 +32,7 @@
 
     partridge-postgres-check = {
       paths = [ ];
-      environmentFile = config.sops.templates."postgres-backup-restic.env".path;
+      environmentFile = config.alcachofa.labSecrets.files."postgres-backup-restic.env".path;
       checkOpts = [
         "--read-data-subset=10%"
         "--retry-lock 2h"
