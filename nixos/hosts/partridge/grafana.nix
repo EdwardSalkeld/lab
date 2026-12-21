@@ -86,42 +86,22 @@ in
     "http://127.0.0.1:${toString grafanaPort}/api/health"
   ];
 
-  sops.secrets."grafana/smtp_password" = {
-    sopsFile = ./secrets/grafana-smtp.yaml;
-    key = "smtp_password";
+  alcachofa.labSecrets.files."grafana-secret-key" = {
+    content = "partridge_grafana_secret_key";
     owner = "grafana";
     group = "grafana";
-    mode = "0400";
-  };
-  sops.secrets."grafana/telegram_bot_token" = {
-    sopsFile = ./secrets/grafana-telegram.yaml;
-    key = "telegram_bot_token";
-    owner = "grafana";
-    group = "grafana";
-    mode = "0400";
-  };
-  sops.secrets."grafana/secret_key" = {
-    sopsFile = ./secrets/grafana-security.yaml;
-    key = "secret_key";
-    owner = "grafana";
-    group = "grafana";
-    mode = "0400";
-    # The secret's path never changes, so a rotated key would otherwise sit on
-    # disk while Grafana kept using the old one from memory until something
-    # restarted it.
+    # Grafana reads the key once at startup.
     restartUnits = [ "grafana.service" ];
   };
-  sops.templates."grafana-alerting.env" = {
+  alcachofa.labSecrets.files."grafana-alerting.env" = {
+    env = {
+      GRAFANA_SMTP_PASSWORD = "partridge_grafana_smtp_password";
+      GRAFANA_TELEGRAM_BOT_TOKEN = "partridge_grafana_telegram_bot_token";
+    };
     owner = "grafana";
     group = "grafana";
-    mode = "0400";
-    content = ''
-      GRAFANA_SMTP_PASSWORD=${config.sops.placeholder."grafana/smtp_password"}
-      GRAFANA_TELEGRAM_BOT_TOKEN=${config.sops.placeholder."grafana/telegram_bot_token"}
-    '';
-    # Both secrets reach Grafana only through this file, and its path does not
-    # change when the values do, so rotating either would otherwise leave
-    # Grafana running on the old credentials.
+    # Both credentials reach Grafana only through this file, so it must
+    # restart to use new values.
     restartUnits = [ "grafana.service" ];
   };
 
@@ -131,7 +111,7 @@ in
   ];
 
   systemd.services.grafana.serviceConfig.EnvironmentFile =
-    config.sops.templates."grafana-alerting.env".path;
+    config.alcachofa.labSecrets.files."grafana-alerting.env".path;
   systemd.services.grafana-folder-provenance-repair = {
     description = "Normalize Grafana unified-folder provenance before startup";
     before = [ "grafana.service" ];
@@ -160,7 +140,7 @@ in
       Type = "oneshot";
       StateDirectory = "grafana-failure-notify";
       StateDirectoryMode = "0700";
-      EnvironmentFile = config.sops.templates."grafana-alerting.env".path;
+      EnvironmentFile = config.alcachofa.labSecrets.files."grafana-alerting.env".path;
       ExecStart = "${grafanaFailureNotify} grafana.service";
     };
   };
@@ -187,7 +167,7 @@ in
         root_url = "https://${grafanaDomain}/";
       };
 
-      security.secret_key = "$__file{${config.sops.secrets."grafana/secret_key".path}}";
+      security.secret_key = "$__file{${config.alcachofa.labSecrets.files."grafana-secret-key".path}}";
 
       database = {
         type = "postgres";
