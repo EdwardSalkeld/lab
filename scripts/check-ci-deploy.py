@@ -38,7 +38,9 @@ inputs = remote.get("inputDrvs", remote.get("inputs", {}).get("drvs", {}))
 switch_drv = next(p for p in inputs if p.endswith("-lab-switch.drv"))
 if not switch_drv.startswith("/"):
     switch_drv = "/nix/store/" + switch_drv
-switch = derivation(switch_drv)["env"]["text"]
+# Nixpkgs 26.11 builds writeShellScript with structured attributes.
+switch_derivation = derivation(switch_drv)
+switch = switch_derivation.get("structuredAttrs", switch_derivation["env"])["text"]
 bootstrap = (root / "scripts/bootstrap-ci-deploy.sh").read_text()
 expected = "/nix/store/" + "a" * 32 + "-nixos-system-partridge"
 previous = "/nix/store/" + "b" * 32 + "-nixos-system-partridge"
