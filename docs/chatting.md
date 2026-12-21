@@ -66,8 +66,8 @@ loopback 9466, proxies the handler and worker ports, and is served at
 Nginx admits LAN and tailnet clients only. Check the Nix configuration for
 installed addresses and access rules.
 
-The handler receives integration secrets through SOPS-rendered environment
-files. `gh` must be authenticated as the handler user for GitHub issue comments
+The handler receives integration secrets through an environment file that
+fourth pushes from the secrets store (`magpie_chatting_handler_env`). `gh` must be authenticated as the handler user for GitHub issue comments
 and workflow-run lookups. Codex must be logged in as the worker user; use
 `scripts/magpie-codex-reauth.sh` to restore that login.
 
@@ -134,7 +134,8 @@ returns 405, unrelated paths return 404, an oversized body returns 413, and an
 unavailable backend returns a gateway error. Public probe bodies are logged;
 do not send secrets.
 
-The GitHub signing secret is supplied by a SOPS-rendered environment file.
+The GitHub signing secret is in the handler's environment file, from the
+secrets store.
 App behavior and webhook filtering are documented upstream; installed App
 registration details follow.
 

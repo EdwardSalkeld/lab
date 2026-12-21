@@ -7,10 +7,6 @@
     # chatting. Codex 0.156.1 rejected gpt-6.1-sol; 0.161.0 was verified on
     # magpie with the worker's ChatGPT login.
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
-    sops-nix = {
-      url = "github:Mic92/sops-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
     octopus-dl = {
       url = "github:EdwardSalkeld/octopus-dl";
       flake = false;
@@ -48,7 +44,6 @@
       self,
       nixpkgs,
       nixpkgs-unstable,
-      sops-nix,
       octopus-dl,
       linear-export,
       exercise-tracker,
@@ -83,8 +78,7 @@
           }
           // specialArgs;
           modules = [
-            sops-nix.nixosModules.sops
-            ./nixos/modules/sops-hybrid-key.nix
+            ./nixos/modules/sops-cleanup.nix
             ./nixos/modules/lab-secrets.nix
             ./nixos/modules/holding-page.nix
             ./nixos/modules/journal-logging.nix

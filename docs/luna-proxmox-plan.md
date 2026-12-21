@@ -271,7 +271,7 @@ Runtime state and paths:
 - Workspace root: `/mnt/redhdd/workspace`
 
 Secrets should not remain in a copied `.env` file once Wantlist is Nix-managed.
-Move these into `sops-nix` for `kite`:
+Move these into the secrets store for `kite`:
 
 - `WANTLIST_DATABASE_URL`
 - Spotify client ID/secret/redirect URI

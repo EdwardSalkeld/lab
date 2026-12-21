@@ -24,7 +24,7 @@ The worker receives:
 
 - `CHATTING_NOTIFICATION_RULES_REPO=/srv/chatting/workspace/memory`
 
-It reuses the worker's existing SOPS-managed `TYPESAFE_API_KEY` and writable
+It reuses the worker's existing `TYPESAFE_API_KEY` (from the secrets store) and writable
 state directory. The installed Chatting version must include removal of the
 notification modes before this setting is removed from Lab.
 Deploying the changed service definition restarts the worker manager to load
