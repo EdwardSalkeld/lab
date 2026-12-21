@@ -293,9 +293,10 @@ unit on Partridge and MCM's services on Kite, so to rotate the password,
 change `mcm_db_password` in the store and push.
 
 The chatting worker on Magpie gets the host from `OCTOPUS_PG_HOST` in
-`nixos/hosts/magpie/chatting.nix`, and its `billy_ro` password from the
-store's `magpie_chatting_worker_env`. Partridge sets the role's password from
-`partridge_postgres_readonly_password`, which must hold the same value.
+`nixos/hosts/magpie/chatting.nix`; the scripts that use it keep the `billy_ro`
+password in Billy's own store, outside this repo. Partridge sets the role's
+password from the secrets store's `partridge_postgres_readonly_password`,
+which must hold the same value.
 `postgres-readonly-setup.service` applies it at every switch, or when started
 by hand after a push.
 
@@ -631,9 +632,13 @@ items and folders, permanently deletes items first and folders second, then
 imports a fresh Bitwarden JSON export. The temporary plaintext export lives in
 `/run/bitwarden-mirror` and is removed on success and failure.
 
-Secrets are expected in `nixos/hosts/partridge/secrets/bitwarden-mirror.yaml`
-as a sops-encrypted document with the keys shown in the adjacent `.example`
-file, encrypted to the recipients in `.sops.yaml`.
+Its credentials are one entry in the secrets store,
+`partridge_bitwarden_mirror_env`, which fourth pushes as
+`/var/lib/lab-secrets/bitwarden-mirror.env`. It is an env file setting
+`SOURCE_BW_CLIENTID`, `SOURCE_BW_CLIENTSECRET`, `SOURCE_BW_MASTER_PASSWORD`,
+`DEST_BW_CLIENTID`, `DEST_BW_CLIENTSECRET` and `DEST_BW_MASTER_PASSWORD`.
+`scripts/bitwarden-mirror-dry-run.sh <env file>` runs the mirror locally from
+a copy of that entry.
 
 ## Building An Image Later
 

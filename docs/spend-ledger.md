@@ -18,11 +18,12 @@ shell with:
 sudo sed -n 's/^LEDGER_UI_PASSWORD=//p' /var/lib/spend-ledger-secrets/credentials.env
 ```
 
-The ingestion token is stored separately. Partridge reads it from
-SOPS-encrypted `nixos/hosts/magpie/secrets/chatting-ledger.json`; the Chatting
-handler on Magpie reads it from `CHATTING_LEDGER_INGEST_TOKEN` in the secrets
-store's `magpie_chatting_handler_env`. The two must hold the same value. The token in the local credentials file is a
-fallback and is overridden by the rendered SOPS environment file. Do not paste
+The ingestion token is stored separately. Partridge reads it from the secrets
+store's `partridge_ledger_ingest_token`; the Chatting handler on Magpie reads
+it from `CHATTING_LEDGER_INGEST_TOKEN` in the store's
+`magpie_chatting_handler_env`. The two must hold the same value. The token in
+the local credentials file is a fallback and is overridden by
+`/var/lib/lab-secrets/spend-ledger-ingest.env`. Do not paste
 credentials into chat or source control. Back up the local credentials file
 securely if the browser password needs to survive a host rebuild; if it is lost,
 a new browser password is generated. Chatting's ledger notification destination
