@@ -62,6 +62,8 @@ Other machines:
   runs on, and the puller of Kite's local backup copy. It is not configured by
   this repo.
 
+[`known_hosts`](known_hosts) has the SSH host key of each of these machines.
+
 Tailscale joins them. `partridge` is the subnet router, advertising
 `10.4.0.0/23` so personal devices away from home can reach the LAN, and both
 `partridge` and `falcon` are exit nodes. Falcon is the one host outside the

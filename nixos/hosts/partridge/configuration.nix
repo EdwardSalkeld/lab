@@ -102,6 +102,10 @@
   users.users.edward.packages = with pkgs; [
     tree
   ];
+  # Claude's key on Ed's gvm box, for checks after a deploy.
+  users.users.edward.openssh.authorizedKeys.keys = [
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH9JHi65HFJryreAg5I5ym0foxkLXaa1aKktSrJcpM6O claude-gvm"
+  ];
   users.users.billy.extraGroups = [
     "wheel"
     "systemd-journal"
