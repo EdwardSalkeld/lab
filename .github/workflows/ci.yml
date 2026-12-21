@@ -344,6 +344,8 @@ jobs:
         run: python3 scripts/check-ci-deploy.py
       - name: fourth's host allowlists match the flake
         run: python3 scripts/check-host-lists.py
+      - name: T3 agent profile installation
+        run: python3 scripts/check-t3-agent.py
       - name: Kite backup continuity and mount guards
         run: python3 scripts/check-kite-backups.py
       - name: FreshRSS backup under live writes

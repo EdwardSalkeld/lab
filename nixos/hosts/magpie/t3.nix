@@ -12,10 +12,27 @@ let
     codexPackage
     pkgs.claude-code
     pkgs.uv
+    pkgs.ruff
+    pkgs.pyright
+    pkgs.nixfmt
+    pkgs.shellcheck
+    pkgs.actionlint
+    pkgs.forgejo-cli
+    pkgs.terraform
+    pkgs.dig
+    pkgs.fd
+    pkgs.just
   ];
 in
 {
-  nixpkgs.config.allowUnfreePredicate = pkg: lib.getName pkg == "claude-code";
+  nixpkgs.config.allowUnfreePredicate =
+    pkg:
+    builtins.elem (lib.getName pkg) [
+      "claude-code"
+      "terraform"
+    ];
+
+  environment.etc."t3-agent".source = ./agent;
 
   # The installer labels the new magpie-t3 disk once. Never format from a switch.
   fileSystems."/srv/t3" = {
@@ -53,6 +70,10 @@ in
       PATH = lib.mkForce "${lib.makeBinPath tools}:/run/current-system/sw/bin";
       inherit (config.environment.sessionVariables) NIX_LD NIX_LD_LIBRARY_PATH;
     };
+    # Run as t3 only after its data disk and home are available.
+    preStart = ''
+      ${pkgs.python314}/bin/python3 -I ${./install-agent.py}
+    '';
     serviceConfig = {
       User = "t3";
       Group = "t3";
