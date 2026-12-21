@@ -99,6 +99,7 @@ in
     environment = databaseEnvironment // {
       CITY_LIST_HOST = "127.0.0.1";
       CITY_LIST_PORT = toString port;
+      GUNICORN_CMD_ARGS = "--no-control-socket";
     };
     serviceConfig = {
       User = user;
