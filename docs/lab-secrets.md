@@ -231,7 +231,35 @@ command passes it the host's name.
   checked. It never prints a value or a name taken from the bundle that the
   host did not declare, including when it fails.
 
-Run the receiver's tests with:
+## The store export
+
+The store is the only place that holds every value, so fourth also exports it
+each night. It lists every secret the machine account can read, encrypts the
+list with age to the `vault_backup` SSH key before it leaves fourth, and sends
+the result to Kite as the `lab-secrets-export` user. That user's only command is
+[`tools/lab-secrets/store_export.py`](../tools/lab-secrets/store_export.py),
+from [`nixos/hosts/kite/lab-secrets-export.nix`](../nixos/hosts/kite/lab-secrets-export.nix),
+and it accepts only fourth's secrets key.
+
+- Exports are kept in `/data/full/lab-secrets-export` on Kite as
+  `lab-secrets-<UTC date>.age`. A second export on the same day replaces the
+  first, and the newest 60 are kept. Being under `/data/full`, they also go
+  off-site with Kite's restic backup and to fourth's local copy of the disk.
+- fourth sends a line with the export's length and SHA-256, then the export.
+  The writer saves it only if exactly that many bytes arrive and match, so an
+  upload cut off partway cannot replace that day's good export. It also
+  refuses anything that is not a binary age file or is over 8 MiB, and writes
+  nothing then. It prints the file name and size only.
+- An export decrypts to the JSON that `bws secret list` prints: one object per
+  secret, with its `key`, `value` and `note`.
+
+To read one, with the `vault_backup` private key:
+
+```sh
+age -d -i <vault_backup private key> lab-secrets-2026-12-22.age | jq -r '.[].key'
+```
+
+Run the receiver's and writer's tests with:
 
 ```sh
 python3 -I -B -m unittest discover -s tools/lab-secrets
