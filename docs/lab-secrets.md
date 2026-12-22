@@ -154,9 +154,14 @@ fourth pushes in three ways:
   not yet deployed, or after a switch that rolled back) rejects the whole
   bundle and gets nothing until the two agree. The rejection names the spec
   it checked.
+  The timer reads the store on every run but only sends a host its bundle
+  when it differs from the one the timer last delivered there. It also sends
+  after that host's last push failed, after a deploy has pushed it, and once a
+  day, so a file changed by hand on a host is put right within a day.
 - **By hand.** The `push-secrets` workflow asks fourth to run
   [`deploy/push-secrets.sh`](../deploy/push-secrets.sh), which does the same
-  as the timer. Use it after changing a value in the store:
+  as the timer, so it skips hosts whose bundle has not changed. Use it after
+  changing a value in the store:
 
   ```sh
   gh workflow run push-secrets.yml --repo EdwardSalkeld/lab
