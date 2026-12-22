@@ -75,17 +75,17 @@
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1797943148,
-        "narHash": "sha256-/6rxmLI+pbKVlWv9EChTw5dYEzqB7LEaVRmemXRsGfw=",
+        "lastModified": 1797958102,
+        "narHash": "sha256-z4VAruSRLBUwhp6erEWPMsOCsNtIA8Gi8p8UO/Kq6aQ=",
         "owner": "EdwardSalkeld",
         "repo": "homecloud",
-        "rev": "f018ef6ba0e8fc23e31d11319b27556fdf7b23a4",
+        "rev": "c16b3a56184ee2a29800796422c6d4bb2a947c5b",
         "type": "github"
       },
       "original": {
         "owner": "EdwardSalkeld",
         "repo": "homecloud",
-        "rev": "f018ef6ba0e8fc23e31d11319b27556fdf7b23a4",
+        "rev": "c16b3a56184ee2a29800796422c6d4bb2a947c5b",
         "type": "github"
       }
     },
