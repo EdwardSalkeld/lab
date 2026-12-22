@@ -86,10 +86,14 @@ in
       NoNewPrivileges = true;
       PrivateDevices = true;
       PrivateTmp = true;
+      ProtectClock = true;
       ProtectControlGroups = true;
       ProtectHome = true;
+      ProtectHostname = true;
+      ProtectKernelLogs = true;
       ProtectKernelModules = true;
       ProtectKernelTunables = true;
+      ProtectProc = "invisible";
       ProtectSystem = "strict";
       RestrictAddressFamilies = [
         "AF_INET"
@@ -97,6 +101,11 @@ in
         "AF_UNIX"
       ];
       RestrictNamespaces = true;
+      RestrictRealtime = true;
+      RestrictSUIDSGID = true;
+      SystemCallArchitectures = "native";
+      SystemCallFilter = [ "@system-service" ];
+      UMask = "0077";
       Restart = "on-failure";
       RestartSec = "5s";
     };
