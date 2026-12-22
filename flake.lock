@@ -110,11 +110,11 @@
         "nixpkgs": "nixpkgs_4"
       },
       "locked": {
-        "lastModified": 1797952247,
-        "narHash": "sha256-0GaBuk3tRvmk7cSIka0mDupxZuasnBmgsBkLGNY0zBc=",
+        "lastModified": 1797955802,
+        "narHash": "sha256-1duwY3S2eZPpSM4btglSOXSdBXKgGdAvxRGKmsMBZKw=",
         "owner": "brokensbone",
         "repo": "media-collection-manager",
-        "rev": "11fe0204b48a3eb5eb56b54930228b62e081e864",
+        "rev": "f4ded765a93edf2af0135ccdb8ffcbea14d726ce",
         "type": "github"
       },
       "original": {
