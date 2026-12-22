@@ -23,6 +23,7 @@
     ./scheduler-db.nix
     ./spend-ledger.nix
     ./city-list.nix
+    ./homecloud.nix
     ./vaultwarden.nix
     ./mcm-db.nix
     ./web.nix
