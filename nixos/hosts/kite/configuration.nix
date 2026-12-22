@@ -8,6 +8,7 @@
     ./mcm.nix
     ./backups.nix
     ./freshrss-backup-pull.nix
+    ./homecloud-mirror.nix
     ./lab-secrets-export.nix
     ./music-integrity.nix
   ];

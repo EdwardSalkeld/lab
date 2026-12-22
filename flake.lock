@@ -70,6 +70,25 @@
         "type": "github"
       }
     },
+    "homecloud": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_3"
+      },
+      "locked": {
+        "lastModified": 1797943148,
+        "narHash": "sha256-/6rxmLI+pbKVlWv9EChTw5dYEzqB7LEaVRmemXRsGfw=",
+        "owner": "EdwardSalkeld",
+        "repo": "homecloud",
+        "rev": "f018ef6ba0e8fc23e31d11319b27556fdf7b23a4",
+        "type": "github"
+      },
+      "original": {
+        "owner": "EdwardSalkeld",
+        "repo": "homecloud",
+        "rev": "f018ef6ba0e8fc23e31d11319b27556fdf7b23a4",
+        "type": "github"
+      }
+    },
     "linear-export": {
       "flake": false,
       "locked": {
@@ -88,7 +107,7 @@
     },
     "media-collection-manager": {
       "inputs": {
-        "nixpkgs": "nixpkgs_3"
+        "nixpkgs": "nixpkgs_4"
       },
       "locked": {
         "lastModified": 1797952247,
@@ -154,6 +173,22 @@
     },
     "nixpkgs_3": {
       "locked": {
+        "lastModified": 1797808816,
+        "narHash": "sha256-vJFigjmXHH8iHNqF5rExgZeRZktXNgyxaGLo+jFnY28=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "1fbe61b5b2777efca71359c92e61e1a638760997",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-26.11",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_4": {
+      "locked": {
         "lastModified": 1795234589,
         "narHash": "sha256-f/VVvxf5RsQgWVhUtefoca5ktVg0DA2bnkMOcmSnozo=",
         "owner": "NixOS",
@@ -168,7 +203,7 @@
         "type": "github"
       }
     },
-    "nixpkgs_4": {
+    "nixpkgs_5": {
       "locked": {
         "lastModified": 1797719385,
         "narHash": "sha256-UgwRsfGoNoMjKFOyAY/xWPsF2XcxUUAt54h///W4ceU=",
@@ -184,7 +219,7 @@
         "type": "github"
       }
     },
-    "nixpkgs_5": {
+    "nixpkgs_6": {
       "locked": {
         "lastModified": 1795761588,
         "narHash": "sha256-lyvlcjA/bJySrgwKiEoIYFNkDJM6aOck6/9gGRm9He4=",
@@ -222,9 +257,10 @@
         "chatting": "chatting",
         "city-list": "city-list",
         "exercise-tracker": "exercise-tracker",
+        "homecloud": "homecloud",
         "linear-export": "linear-export",
         "media-collection-manager": "media-collection-manager",
-        "nixpkgs": "nixpkgs_4",
+        "nixpkgs": "nixpkgs_5",
         "nixpkgs-unstable": "nixpkgs-unstable",
         "octopus-dl": "octopus-dl",
         "spend-ledger": "spend-ledger"
@@ -232,7 +268,7 @@
     },
     "spend-ledger": {
       "inputs": {
-        "nixpkgs": "nixpkgs_5"
+        "nixpkgs": "nixpkgs_6"
       },
       "locked": {
         "lastModified": 1797404331,

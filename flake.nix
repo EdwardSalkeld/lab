@@ -32,6 +32,7 @@
     city-list = {
       url = "github:brokensbone/city-list";
     };
+    homecloud.url = "github:EdwardSalkeld/homecloud/f018ef6ba0e8fc23e31d11319b27556fdf7b23a4";
     # bbmb is release-pinned; change the ref to move it.
     bbmb = {
       url = "github:EdwardSalkeld/bbmb/v17";
@@ -51,6 +52,7 @@
       spend-ledger,
       media-collection-manager,
       city-list,
+      homecloud,
       bbmb,
       ...
     }:
@@ -317,6 +319,7 @@
             exerciseTrackerPackage = pkgs.exercise-tracker;
             spendLedgerPackages = spend-ledger.packages.${system};
             cityListPackages = city-list.packages.${system};
+            homecloudPackage = homecloud.packages.${system}.default;
             grafanaPackage = pkgsUnstable.grafana;
           };
         };
