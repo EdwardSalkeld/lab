@@ -32,7 +32,7 @@
     city-list = {
       url = "github:brokensbone/city-list";
     };
-    homecloud.url = "github:EdwardSalkeld/homecloud/ba976e56e1f9f003adf889412beb177afb73a446";
+    homecloud.url = "github:EdwardSalkeld/homecloud/c16b3a56184ee2a29800796422c6d4bb2a947c5b";
     # bbmb is release-pinned; change the ref to move it.
     bbmb = {
       url = "github:EdwardSalkeld/bbmb/v17";
