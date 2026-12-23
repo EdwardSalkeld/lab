@@ -48,7 +48,8 @@ homecloud create-agent Billy  # prints a new token for Billy, replacing the old 
 `homecloud enrol` is for the first passkey, and for getting back in after
 losing them all.
 
-An agent's token can upload files and ask to share them, but creating a public
+An agent's token can upload files, add and read pastes, and ask to share its own
+files. It can read a paste only if it has the link. Creating a public
 link needs approval in the app. Billy's token is in its own encrypted secrets,
 as `homecloud/billy-agent`, not in the lab secrets store.
 
