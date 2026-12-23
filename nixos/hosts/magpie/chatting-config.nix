@@ -164,6 +164,8 @@ let
       ledger_telegram_target = "-5192776081";
       ledger_url = "https://spend-ledger.alcachofa.faith";
       ledger_token_env = "CHATTING_LEDGER_INGEST_TOKEN";
+      # Sends possible duplicates to an agent rather than to the ledger chat.
+      ledger_agent_token_env = "CHATTING_LEDGER_AGENT_TOKEN";
       action_telegram_target = "-5495815712";
       digest_telegram_target = "-5412959094";
       # Real mail has a long uncertain tail, so this is the dial for how much

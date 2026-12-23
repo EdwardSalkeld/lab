@@ -12,10 +12,13 @@ let
   credentials = "/var/lib/spend-ledger-secrets/credentials.env";
 in
 {
-  # Magpie's chatting handler holds the same token, in the secrets store's
+  # Magpie's chatting handler holds the same tokens, in the secrets store's
   # magpie_chatting_handler_env.
   alcachofa.labSecrets.files."spend-ledger-ingest.env" = {
-    env.LEDGER_INGEST_TOKEN = "partridge_ledger_ingest_token";
+    env = {
+      LEDGER_INGEST_TOKEN = "partridge_ledger_ingest_token";
+      LEDGER_AGENT_TOKEN = "partridge_ledger_agent_token";
+    };
     restartUnits = [ "spend-ledger.service" ];
   };
   users.groups.${user} = { };
