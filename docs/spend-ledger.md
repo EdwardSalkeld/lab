@@ -21,7 +21,15 @@ sudo sed -n 's/^LEDGER_UI_PASSWORD=//p' /var/lib/spend-ledger-secrets/credential
 The ingestion token is stored separately. Partridge reads it from the secrets
 store's `partridge_ledger_ingest_token`; the Chatting handler on Magpie reads
 it from `CHATTING_LEDGER_INGEST_TOKEN` in the store's
-`magpie_chatting_handler_env`. The two must hold the same value. The token in
+`magpie_chatting_handler_env`. The two must hold the same value.
+
+A separate agent token lets the handler merge, correct and void entries when an
+agent settles a possible duplicate. It is not stored: both services derive it
+from the ingestion token when they start, using
+[`ledger-agent-token.nix`](../nixos/modules/ledger-agent-token.nix). Rotating
+the ingestion token therefore rotates both.
+
+The ingestion token in
 the local credentials file is a fallback and is overridden by
 `/var/lib/lab-secrets/spend-ledger-ingest.env`. Do not paste
 credentials into chat or source control. Back up the local credentials file

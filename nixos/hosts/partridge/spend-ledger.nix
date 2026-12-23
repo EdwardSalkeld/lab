@@ -10,6 +10,7 @@ let
   domain = "spend-ledger.alcachofa.faith";
   port = 8082;
   credentials = "/var/lib/spend-ledger-secrets/credentials.env";
+  withAgentToken = import ../../modules/ledger-agent-token.nix { inherit pkgs; };
 in
 {
   # Magpie's chatting handler holds the same token, in the secrets store's
@@ -94,7 +95,7 @@ in
         config.alcachofa.labSecrets.files."spend-ledger-ingest.env".path
       ];
       ExecStartPre = "${spendLedgerPackages.migrate}/bin/spend-ledger-migrate upgrade head";
-      ExecStart = "${spendLedgerPackages.api}/bin/spend-ledger";
+      ExecStart = "${withAgentToken}/bin/with-ledger-agent-token LEDGER_INGEST_TOKEN LEDGER_AGENT_TOKEN ${spendLedgerPackages.api}/bin/spend-ledger";
       NoNewPrivileges = true;
       PrivateTmp = true;
       ProtectHome = true;
