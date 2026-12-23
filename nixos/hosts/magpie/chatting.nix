@@ -11,6 +11,7 @@ let
   workerConfigPath = "/etc/chatting/worker.json";
   bbmbBin = "${chattingRuntimePackage}/bin/bbmb-server";
   handlerBin = "${chattingRuntimePackage}/bin/chatting-handler";
+  withLedgerAgentToken = import ../../modules/ledger-agent-token.nix { inherit pkgs; };
   platformBin = "${chattingRuntimePackage}/bin/chatting-platform";
   workerBin = "${chattingRuntimePackage}/bin/chatting-worker";
 in
@@ -84,7 +85,7 @@ in
         "CHATTING_CONFIG_DIR=/etc/chatting"
       ];
       EnvironmentFile = config.alcachofa.labSecrets.files."chatting-handler.env".path;
-      ExecStart = "${handlerBin} --config ${handlerConfigPath}";
+      ExecStart = "${withLedgerAgentToken}/bin/with-ledger-agent-token CHATTING_LEDGER_INGEST_TOKEN CHATTING_LEDGER_AGENT_TOKEN ${handlerBin} --config ${handlerConfigPath}";
       WorkingDirectory = "/var/lib/handler";
       NoNewPrivileges = true;
       PrivateTmp = true;

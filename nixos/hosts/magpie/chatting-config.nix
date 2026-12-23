@@ -165,6 +165,7 @@ let
       ledger_url = "https://spend-ledger.alcachofa.faith";
       ledger_token_env = "CHATTING_LEDGER_INGEST_TOKEN";
       # Sends possible duplicates to an agent rather than to the ledger chat.
+      # The token is derived at startup (nixos/modules/ledger-agent-token.nix).
       ledger_agent_token_env = "CHATTING_LEDGER_AGENT_TOKEN";
       action_telegram_target = "-5495815712";
       digest_telegram_target = "-5412959094";

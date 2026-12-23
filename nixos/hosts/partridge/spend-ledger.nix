@@ -10,15 +10,13 @@ let
   domain = "spend-ledger.alcachofa.faith";
   port = 8082;
   credentials = "/var/lib/spend-ledger-secrets/credentials.env";
+  withAgentToken = import ../../modules/ledger-agent-token.nix { inherit pkgs; };
 in
 {
-  # Magpie's chatting handler holds the same tokens, in the secrets store's
+  # Magpie's chatting handler holds the same token, in the secrets store's
   # magpie_chatting_handler_env.
   alcachofa.labSecrets.files."spend-ledger-ingest.env" = {
-    env = {
-      LEDGER_INGEST_TOKEN = "partridge_ledger_ingest_token";
-      LEDGER_AGENT_TOKEN = "partridge_ledger_agent_token";
-    };
+    env.LEDGER_INGEST_TOKEN = "partridge_ledger_ingest_token";
     restartUnits = [ "spend-ledger.service" ];
   };
   users.groups.${user} = { };
@@ -97,7 +95,7 @@ in
         config.alcachofa.labSecrets.files."spend-ledger-ingest.env".path
       ];
       ExecStartPre = "${spendLedgerPackages.migrate}/bin/spend-ledger-migrate upgrade head";
-      ExecStart = "${spendLedgerPackages.api}/bin/spend-ledger";
+      ExecStart = "${withAgentToken}/bin/with-ledger-agent-token LEDGER_INGEST_TOKEN LEDGER_AGENT_TOKEN ${spendLedgerPackages.api}/bin/spend-ledger";
       NoNewPrivileges = true;
       PrivateTmp = true;
       ProtectHome = true;

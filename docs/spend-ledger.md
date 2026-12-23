@@ -24,10 +24,10 @@ it from `CHATTING_LEDGER_INGEST_TOKEN` in the store's
 `magpie_chatting_handler_env`. The two must hold the same value.
 
 A separate agent token lets the handler merge, correct and void entries when an
-agent settles a possible duplicate. Partridge reads it from
-`partridge_ledger_agent_token`, and the handler from
-`CHATTING_LEDGER_AGENT_TOKEN` in `magpie_chatting_handler_env`. They must match
-each other and differ from the ingestion token.
+agent settles a possible duplicate. It is not stored: both services derive it
+from the ingestion token when they start, using
+[`ledger-agent-token.nix`](../nixos/modules/ledger-agent-token.nix). Rotating
+the ingestion token therefore rotates both.
 
 The ingestion token in
 the local credentials file is a fallback and is overridden by
