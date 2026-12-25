@@ -35,7 +35,7 @@
     homecloud.url = "github:EdwardSalkeld/homecloud/df564fc2e5b879af8862e207e3b39198e0b4780a";
     # bbmb is release-pinned; change the ref to move it.
     bbmb = {
-      url = "github:EdwardSalkeld/bbmb/v17";
+      url = "github:EdwardSalkeld/bbmb/v21";
       flake = false;
     };
   };
