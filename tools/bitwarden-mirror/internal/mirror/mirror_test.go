@@ -373,15 +373,28 @@ func TestListIgnoresRunnerStderrOnSuccess(t *testing.T) {
 	}
 }
 
+func TestCachedLoginRequiresServerIdentity(t *testing.T) {
+	runner := newFakeRunner()
+	runner.outputs["status --raw"] = []byte(`{"status":"locked","serverUrl":null}`)
+	err := testMirror(runner, nil, true).Run(context.Background())
+	if err == nil || len(runner.commandLines()) != 1 {
+		t.Fatalf("expected mirror to stop after status, got commands %v and error %v", runner.commandLines(), err)
+	}
+}
+
 func TestExistingLoginSkipsConfigureAndLogin(t *testing.T) {
 	runner := newFakeRunner()
 	runner.outputs = map[string][]byte{
-		"status --raw":                           []byte(`{"status":"locked"}`),
+
 		"unlock --raw --passwordenv BW_PASSWORD": []byte("session\n"),
 		"list items":                             []byte(`[]`),
 		"list folders":                           []byte(`[]`),
 	}
 
+	runner.sequenceOutputs["status --raw"] = [][]byte{
+		[]byte(`{"status":"locked","serverUrl":"https://vault.bitwarden.eu"}`),
+		[]byte(`{"status":"locked","serverUrl":"https://vault.alcachofa.faith"}`),
+	}
 	err := testMirror(runner, nil, true).Run(context.Background())
 	if err != nil {
 		t.Fatalf("Run() error = %v", err)
@@ -396,7 +409,7 @@ func TestExistingLoginSkipsConfigureAndLogin(t *testing.T) {
 func TestLoginUnlockWithRecoveryClearsAppdataAfterEmptySession(t *testing.T) {
 	runner := newFakeRunner()
 	runner.outputs = map[string][]byte{
-		"status --raw": []byte(`{"status":"locked"}`),
+		"status --raw": []byte(`{"status":"locked","serverUrl":"https://vault.alcachofa.faith"}`),
 	}
 	runner.sequenceOutputs = map[string][][]byte{
 		"unlock --raw --passwordenv BW_PASSWORD": {
