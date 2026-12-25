@@ -391,7 +391,9 @@ func (m Mirror) loginUnlock(ctx context.Context, label, server, appdataDir strin
 		}); err != nil {
 			return "", err
 		}
-	} else if status.ServerURL != "" && status.ServerURL != server {
+	} else if status.ServerURL == "" {
+		return "", fmt.Errorf("%s cannot verify cached login: bw status omitted server URL; remove %s or logout manually", label, appdataDir)
+	} else if status.ServerURL != server {
 		return "", fmt.Errorf("%s appdata is logged into %s, expected %s; remove %s or logout manually", label, status.ServerURL, server, appdataDir)
 	}
 
