@@ -57,11 +57,11 @@
     "exercise-tracker": {
       "flake": false,
       "locked": {
-        "lastModified": 1782221349,
-        "narHash": "sha256-01EUnPPXbxnrB4bdTjH9wWc6dnYS3v5ZVIqc1XpPerM=",
+        "lastModified": 1798035473,
+        "narHash": "sha256-VMPbj3Kcs3eSpN3hw3xwC5T8cJyZSxXCxjt7AXrAG+U=",
         "owner": "EdwardSalkeld",
         "repo": "exercise-tracker",
-        "rev": "dd29ec110ff046079415b98e0df672ea316ae17a",
+        "rev": "40e77685e8ea3e7336a3422518a5a66ca1d904f3",
         "type": "github"
       },
       "original": {
@@ -92,11 +92,11 @@
     "linear-export": {
       "flake": false,
       "locked": {
-        "lastModified": 1781789316,
-        "narHash": "sha256-naRv2Fc0nfsC1G7pfooj2tCK6W81ZtC6hLInnVmxSTY=",
+        "lastModified": 1798035950,
+        "narHash": "sha256-M7/CvIHvMYyF9mn2E8pn9wdhnCPuQZYLyJ4AboRtcYE=",
         "owner": "EdwardSalkeld",
         "repo": "linear-export",
-        "rev": "9e47b9c76bae1e3c5ab1b07bb6333db9ec28889c",
+        "rev": "a7997c481dd3ee22baf3b1055988761eaf3990f5",
         "type": "github"
       },
       "original": {
@@ -141,11 +141,11 @@
     },
     "nixpkgs-unstable": {
       "locked": {
-        "lastModified": 1797460341,
-        "narHash": "sha256-NxW4dvb9hbBje56jymYsBWiG0ychvcbDJknuLDnO7zE=",
+        "lastModified": 1798133650,
+        "narHash": "sha256-2rvXFYkA23euPm2t5DRYd3QPDFRqZ29gRciOCJCUpuU=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
+        "rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
         "type": "github"
       },
       "original": {
@@ -205,11 +205,11 @@
     },
     "nixpkgs_5": {
       "locked": {
-        "lastModified": 1797719385,
-        "narHash": "sha256-UgwRsfGoNoMjKFOyAY/xWPsF2XcxUUAt54h///W4ceU=",
+        "lastModified": 1797992934,
+        "narHash": "sha256-87L3IbZXHiTMm++tTFFuX8MmiGxnsxYRj16TOZ4z6iw=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "278fc0985ac9e8660f513971a9192699f0b63dd1",
+        "rev": "a70507a5bf7d2cf17e49402ec3da4471a4d2867d",
         "type": "github"
       },
       "original": {
@@ -238,11 +238,11 @@
     "octopus-dl": {
       "flake": false,
       "locked": {
-        "lastModified": 1796640447,
-        "narHash": "sha256-DZ0yNyPnIA6f1upVrwUWK37Tv3b3+APnfugWYM6hQlg=",
+        "lastModified": 1798036176,
+        "narHash": "sha256-LF/4T9s5zKXKZaQYu59tu/HG5QTxOz97B/U7CgfETLQ=",
         "owner": "EdwardSalkeld",
         "repo": "octopus-dl",
-        "rev": "a97dd3d14ab7701b324f39eb805a57236167ed6a",
+        "rev": "b62b244a11ed2a28c6cef0379dbb21dfc291da26",
         "type": "github"
       },
       "original": {
