@@ -127,8 +127,11 @@ fi
 
 for h in "${HOSTS[@]}"; do
   echo "==> switch ${h} to ${sha}"
+  system_path="${PATHS[${h%%.*}]}"
+  # The system path is selected locally for this host.
+  # shellcheck disable=SC2029
   if ssh "${ssh_options[@]}" \
-       "root@${h}" lab-switch "$sha" "$cache_name" "$cache_key" "${PATHS[${h%%.*}]}"; then
+       "root@${h}" lab-switch "$sha" "$cache_name" "$cache_key" "$system_path"; then
     echo "    ${h} ok"
   else
     echo "    ${h} FAILED" >&2
