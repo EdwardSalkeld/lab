@@ -61,6 +61,16 @@ in
   # No allow-list: the app has its own passkey login.
   alcachofa.partridge.reverseProxy.routes.${domain}.port = port;
 
+  # Files sent from a phone's share menu come through here, not straight to R2.
+  # The app allows 100 MB each, and has to pass one on before it can answer.
+  services.nginx.virtualHosts.${domain}.locations."= /api/inbox" = {
+    proxyPass = "http://127.0.0.1:${toString port}";
+    extraConfig = ''
+      client_max_body_size 101m;
+      proxy_read_timeout 15m;
+    '';
+  };
+
   systemd.services.homecloud = {
     description = "Homecloud file store";
     wantedBy = [ "multi-user.target" ];
