@@ -7,13 +7,13 @@
 }:
 buildGo127Module rec {
   pname = "opnsense-exporter";
-  version = "0.0.19";
+  version = "0.0.23";
 
   src = fetchFromGitHub {
     owner = "AthennaMind";
     repo = "opnsense-exporter";
     rev = "v${version}";
-    hash = "sha256-5N8C3ji2V9WRnC6y22kaNtwLlol8BBJXAIiEX/xkEcQ=";
+    hash = "sha256-BsLkBiZ1TBPyhLR4bAaX5aC2hnTUgsPpnAkvMqRPWGE=";
   };
 
   # The upstream repo vendors its dependencies.
