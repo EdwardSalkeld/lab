@@ -68,9 +68,13 @@ in
       ExecStart = "${t3}/bin/t3 serve --mode web --host 127.0.0.1 --port 3773";
       Restart = "on-failure";
       RestartSec = 10;
-      MemoryHigh = "2500M";
-      MemoryMax = "3G";
+      # Too low a MemoryHigh makes parallel threads thrash the disk that magpie
+      # shares with partridge, rather than just slowing T3 down.
+      MemoryHigh = "4G";
+      MemoryMax = "5G";
       CPUWeight = 50;
+      # Leaves one of magpie's four cores for chatting.
+      CPUQuota = "300%";
       UMask = "0077";
       NoNewPrivileges = true;
       PrivateTmp = true;
