@@ -37,6 +37,20 @@ in
     packages = tools;
   };
 
+  # Billy can signal T3-owned processes via SSH without general root access.
+  security.sudo.extraRules = [
+    {
+      users = [ "billy" ];
+      runAs = "t3";
+      commands = [
+        {
+          command = "${pkgs.coreutils}/bin/kill";
+          options = [ "NOPASSWD" ];
+        }
+      ];
+    }
+  ];
+
   alcachofa.labSecrets.files."t3.env" = {
     env.BILLY_MEMORY_SECRET_PASSPHRASE = "magpie_t3_billy_memory";
     restartUnits = [ "t3.service" ];
