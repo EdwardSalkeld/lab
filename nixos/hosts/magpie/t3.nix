@@ -51,6 +51,23 @@ in
     }
   ];
 
+  # Monitor the parent slice: oomd kills an eligible descendant, not the
+  # monitored cgroup itself. A sustained stall restarts the entire T3 service.
+  systemd.slices.t3 = {
+    description = "T3 memory pressure monitoring";
+    sliceConfig = {
+      ManagedOOMMemoryPressure = "kill";
+      ManagedOOMMemoryPressureLimit = "80%";
+      ManagedOOMMemoryPressureDurationSec = "10min";
+    };
+  };
+
+  # Provide a bounded compressed swap device without consuming root disk space.
+  zramSwap = {
+    enable = true;
+    memoryPercent = 25;
+  };
+
   alcachofa.labSecrets.files."t3.env" = {
     env.BILLY_MEMORY_SECRET_PASSPHRASE = "magpie_t3_billy_memory";
     restartUnits = [ "t3.service" ];
@@ -74,6 +91,7 @@ in
       inherit (config.environment.sessionVariables) NIX_LD NIX_LD_LIBRARY_PATH;
     };
     serviceConfig = {
+      Slice = "t3.slice";
       # Keep T3 available before fourth delivers the first secret bundle.
       EnvironmentFile = "-${config.alcachofa.labSecrets.files."t3.env".path}";
       User = "t3";
