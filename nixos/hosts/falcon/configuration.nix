@@ -9,6 +9,7 @@
   imports = [
     ../../modules/python.nix
     ../../modules/web-tls.nix
+    ./example-site.nix
     ./hardware-configuration.nix
     ./freshrss.nix
     ./navidrome.nix
