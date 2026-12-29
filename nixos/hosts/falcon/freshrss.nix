@@ -20,15 +20,15 @@ let
     "restrict"
     ''from="${builtins.concatStringsSep "," backupKeys.kiteTailnetAddresses}"''
   ];
-  # Stable nixpkgs still has 1.29.1. Keep Falcon on the security release
+  # Stable nixpkgs still has 1.31.0. Keep Falcon on the security release
   # until the channel catches up, using the existing native PHP packaging.
   freshrss = pkgs.freshrss.overrideAttrs (_old: rec {
-    version = "1.30.4";
+    version = "1.31.1";
     src = pkgs.fetchFromGitHub {
       owner = "FreshRSS";
       repo = "FreshRSS";
       rev = version;
-      hash = "sha256-KOPMC/ckmaVWTGZiHG/GdMJz+t/9F7PkK8mDHP75DDI=";
+      hash = "sha256-w2iufl3jBEoW0AA08MCjHQk2ZiU80/mtPafIzAiusOY=";
     };
   });
 in

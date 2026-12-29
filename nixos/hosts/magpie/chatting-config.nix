@@ -195,6 +195,8 @@ let
         "${workspaceDir}/lab"
         "${workspaceDir}/bbmb"
         "${workspaceDir}/media-collection-manager"
+        "${workspaceDir}/arcade"
+        "${workspaceDir}/homecloud"
       ];
       jobs = [
         {

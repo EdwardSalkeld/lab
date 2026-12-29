@@ -37,6 +37,40 @@ in
     packages = tools;
   };
 
+  # Billy can signal T3-owned processes via SSH without general root access.
+  security.sudo.extraRules = [
+    {
+      users = [ "billy" ];
+      runAs = "t3";
+      commands = [
+        {
+          command = "${pkgs.coreutils}/bin/kill";
+          options = [ "NOPASSWD" ];
+        }
+      ];
+    }
+  ];
+
+  # Monitor the parent slice: oomd kills an eligible descendant, not the
+  # monitored cgroup itself. A sustained stall restarts the entire T3 service.
+  # Stay under system.slice so CPUWeight competes with the other services there;
+  # it belongs on the slice because T3 is the slice's only child.
+  systemd.slices.system-t3 = {
+    description = "T3 memory pressure monitoring";
+    sliceConfig = {
+      ManagedOOMMemoryPressure = "kill";
+      ManagedOOMMemoryPressureLimit = "80%";
+      ManagedOOMMemoryPressureDurationSec = "5min";
+      CPUWeight = 50;
+    };
+  };
+
+  # Provide a bounded compressed swap device without consuming root disk space.
+  zramSwap = {
+    enable = true;
+    memoryPercent = 25;
+  };
+
   alcachofa.labSecrets.files."t3.env" = {
     env.BILLY_MEMORY_SECRET_PASSPHRASE = "magpie_t3_billy_memory";
     restartUnits = [ "t3.service" ];
@@ -60,6 +94,7 @@ in
       inherit (config.environment.sessionVariables) NIX_LD NIX_LD_LIBRARY_PATH;
     };
     serviceConfig = {
+      Slice = "system-t3.slice";
       # Keep T3 available before fourth delivers the first secret bundle.
       EnvironmentFile = "-${config.alcachofa.labSecrets.files."t3.env".path}";
       User = "t3";
@@ -72,7 +107,6 @@ in
       # shares with partridge, rather than just slowing T3 down.
       MemoryHigh = "4G";
       MemoryMax = "5G";
-      CPUWeight = 50;
       # Leaves one of magpie's four cores for chatting.
       CPUQuota = "300%";
       UMask = "0077";

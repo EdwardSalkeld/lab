@@ -175,10 +175,47 @@ def save(connection, rows, now, names):
                 "SELECT initialized FROM collector_state WHERE id = 1 FOR UPDATE"
             )
             initialized = cursor.fetchone()[0]
+            canonical_addresses = {}
+            known_devices = set()
+            known_zones = set()
+            known_addresses = set()
+            if initialized and rows:
+                # Match only the current snapshot, using PostgreSQL's inet
+                # equality for addresses already in the inventory.
+                cursor.execute(
+                    """
+                    SELECT mac, zone, address, address::inet::text,
+                           EXISTS (SELECT 1 FROM devices d WHERE d.mac = incoming.mac),
+                           EXISTS (SELECT 1 FROM observations o
+                                   WHERE (o.mac, o.zone) = (incoming.mac, incoming.zone)),
+                           EXISTS (SELECT 1 FROM observations o
+                                   WHERE (o.mac, o.zone, o.address)
+                                       = (incoming.mac, incoming.zone, incoming.address::inet))
+                    FROM unnest(%s::text[], %s::text[], %s::text[]) AS incoming(mac, zone, address)
+                    """,
+                    tuple(
+                        [row[field] for row in rows]
+                        for field in ("mac", "zone", "address")
+                    ),
+                )
+                for (
+                    mac,
+                    zone,
+                    address,
+                    canonical,
+                    device_exists,
+                    zone_exists,
+                    address_exists,
+                ) in cursor:
+                    canonical_addresses[mac, zone, address] = canonical
+                    if device_exists:
+                        known_devices.add(mac)
+                    if zone_exists:
+                        known_zones.add((mac, zone))
+                    if address_exists:
+                        known_addresses.add((mac, zone, canonical))
             for row in rows:
                 mac, zone, address = row["mac"], row["zone"], row["address"]
-                cursor.execute("SELECT 1 FROM devices WHERE mac = %s", (mac,))
-                new_device = cursor.fetchone() is None
                 cursor.execute(
                     "INSERT INTO devices(mac, first_observed, last_observed, friendly_name, hostname, vendor) "
                     "VALUES (%s,%s,%s,%s,%s,%s) ON CONFLICT(mac) DO UPDATE SET "
@@ -187,15 +224,6 @@ def save(connection, rows, now, names):
                     "vendor=COALESCE(NULLIF(EXCLUDED.vendor,''),devices.vendor)",
                     (mac, now, now, names.get(mac, ""), row["hostname"], row["vendor"]),
                 )
-                cursor.execute(
-                    "SELECT 1 FROM observations WHERE mac=%s AND zone=%s", (mac, zone)
-                )
-                new_zone = cursor.fetchone() is None
-                cursor.execute(
-                    "SELECT 1 FROM observations WHERE mac=%s AND zone=%s AND address=%s::inet",
-                    (mac, zone, address),
-                )
-                new_address = cursor.fetchone() is None
                 cursor.execute(
                     "INSERT INTO observations(mac,zone,address,source,first_observed,last_observed,last_activity,lease_expires) "
                     "VALUES (%s,%s,%s::inet,%s,%s,%s,%s,%s) ON CONFLICT(mac,zone,address) DO UPDATE SET "
@@ -213,6 +241,17 @@ def save(connection, rows, now, names):
                         row["expires"],
                     ),
                 )
+                if not initialized:
+                    continue
+                zone_key = (mac, zone)
+                address_key = (mac, zone, canonical_addresses[mac, zone, address])
+                new_device = mac not in known_devices
+                new_zone = zone_key not in known_zones
+                new_address = address_key not in known_addresses
+                # Later rows in this poll see the writes from earlier rows.
+                known_devices.add(mac)
+                known_zones.add(zone_key)
+                known_addresses.add(address_key)
                 kind = (
                     "new_identity"
                     if new_device
@@ -222,7 +261,7 @@ def save(connection, rows, now, names):
                     if new_address
                     else None
                 )
-                if initialized and kind:
+                if kind:
                     cursor.execute(
                         "INSERT INTO events(observed_at,kind,mac,zone,address,source,hostname) "
                         "VALUES (%s,%s,%s,%s,%s::inet,%s,%s)",

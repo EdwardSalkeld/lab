@@ -344,6 +344,8 @@ jobs:
         run: python3 scripts/check-host-lists.py
       - name: Kite backup continuity and mount guards
         run: python3 scripts/check-kite-backups.py
+      - name: Kite library integrity checks
+        run: python3 -B -m unittest discover -s nixos/hosts/kite -p test_music_integrity.py
       - name: FreshRSS backup under live writes
         run: |
           script="$(mktemp)"

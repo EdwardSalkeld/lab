@@ -1,3 +1,4 @@
+from contextlib import closing
 import importlib.util
 from pathlib import Path
 import sqlite3
@@ -19,14 +20,14 @@ class IntegrityTest(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.beets = self.root / "beets.db"
         self.nav = self.root / "nav.db"
-        with sqlite3.connect(self.beets) as db:
+        with closing(sqlite3.connect(self.beets)) as db, db:
             db.executescript("""
               create table albums (id integer, albumartist text, album text);
               create table items (album_id integer, path blob);
               insert into albums values (1, 'Artist', 'Album');
               insert into items values (1, '/legacy/one.flac'), (1, '/music/two.flac');
             """)
-        with sqlite3.connect(self.nav) as db:
+        with closing(sqlite3.connect(self.nav)) as db, db:
             db.executescript("""
               create table media_file (path text, album_id text, missing integer,
                   album_artist text, album text, title text);
@@ -41,11 +42,36 @@ class IntegrityTest(unittest.TestCase):
         self.assertEqual(result["split"][0]["navidrome_album_ids"], ["a", "b"])
         self.assertEqual(result["missing"][0]["path"], "gone.flac")
         self.assertEqual(result["unmatched"], [])
-        with sqlite3.connect(self.nav) as db:
+        with closing(sqlite3.connect(self.nav)) as db, db:
             db.execute("update media_file set album_id='a' where path='two.flac'")
         self.assertEqual(
             module.check(self.beets, self.nav, "/music", "/legacy")["split"], []
         )
+
+    def test_duplicate_matches_and_unmatched_paths(self):
+        with closing(sqlite3.connect(self.beets)) as db, db:
+            db.executemany(
+                "insert into items values (1, ?)",
+                [
+                    ("one.flac",),
+                    ("/legacy/gone.flac",),
+                    ("/music/unindexed.flac",),
+                    ("/music-other/two.flac",),
+                ],
+            )
+        with closing(sqlite3.connect(self.nav)) as db, db:
+            db.executemany(
+                "insert into media_file values ('one.flac', ?, 0, 'Artist', 'Album', 'One')",
+                [("d",), ("a",)],
+            )
+
+        result = module.check(self.beets, self.nav, "/music/", "/legacy/")
+        self.assertEqual(result["beets_tracks"], 6)
+        self.assertCountEqual(
+            result["unmatched"],
+            ["gone.flac", "unindexed.flac", "/music-other/two.flac"],
+        )
+        self.assertEqual(result["split"][0]["navidrome_album_ids"], ["a", "b", "d"])
 
     def test_failure_is_logged_and_exported(self):
         out = self.root / "out"

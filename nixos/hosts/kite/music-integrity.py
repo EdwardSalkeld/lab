@@ -35,7 +35,7 @@ def check(beets, navidrome, music_root, legacy_root):
         raise RuntimeError(
             "A library database returned no tracks; cannot check integrity"
         )
-    nav = collections.defaultdict(list)
+    nav = collections.defaultdict(set)
     missing = []
     for path, album_id, gone, artist, album, title in indexed:
         if gone:
@@ -43,31 +43,33 @@ def check(beets, navidrome, music_root, legacy_root):
                 {"artist": artist, "album": album, "title": title, "path": path}
             )
         else:
-            nav[path].append(album_id)
-    albums = collections.defaultdict(list)
+            nav[path].add(album_id)
+    albums = {}
     unmatched = []
+    legacy_prefix = legacy_root.rstrip("/") + "/"
+    music_prefix = music_root.rstrip("/") + "/"
     for album_id, path, artist, album in tracks:
-        if path.startswith(legacy_root.rstrip("/") + "/"):
-            path = path[len(legacy_root.rstrip("/")) + 1 :]
-        elif path.startswith(music_root.rstrip("/") + "/"):
-            path = path[len(music_root.rstrip("/")) + 1 :]
+        if path.startswith(legacy_prefix):
+            path = path[len(legacy_prefix) :]
+        elif path.startswith(music_prefix):
+            path = path[len(music_prefix) :]
         elif path.startswith("/"):
             unmatched.append(path)
             continue
-        matches = nav.get(path, [])
-        if not matches:
+        _, _, ids = albums.setdefault(album_id, (artist, album, set()))
+        if path in nav:
+            ids.update(nav[path])
+        else:
             unmatched.append(path)
-        albums[album_id].append((artist, album, matches))
     splits = []
-    for album_id, entries in albums.items():
-        ids = sorted({item for _, _, matches in entries for item in matches})
+    for album_id, (artist, album, ids) in albums.items():
         if len(ids) > 1:
             splits.append(
                 {
                     "beets_id": album_id,
-                    "artist": entries[0][0],
-                    "album": entries[0][1],
-                    "navidrome_album_ids": ids,
+                    "artist": artist,
+                    "album": album,
+                    "navidrome_album_ids": sorted(ids),
                 }
             )
     return {

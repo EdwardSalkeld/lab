@@ -49,9 +49,16 @@ homecloud create-agent Billy  # prints a new token for Billy, replacing the old 
 losing them all.
 
 An agent's token can upload files, add and read pastes, and ask to share its own
-files. It can read a paste only if it has the link. Creating a public
-link needs approval in the app. Billy's token is in its own encrypted secrets,
+files. It can also see the names of all files outside folders hidden from agents.
+It can read a paste only if it has the link, and any other file only once that is
+approved in the app. Creating a public link needs approval too. Billy's token is in its own encrypted secrets,
 as `homecloud/billy-agent`, not in the lab secrets store.
+
+## Sending from an iPhone
+
+Settings in the app has the steps for the shortcut. The files go through nginx
+on Partridge to `/api/inbox`, unlike uploads from a browser, which go straight
+to R2. That address has its own size limit in `homecloud.nix`.
 
 ## Mirror
 

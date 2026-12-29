@@ -63,6 +63,14 @@ if ! git merge-base --is-ancestor "$sha" HEAD; then
 fi
 
 KEY="${ONWARD_SSH_KEY:?dispatcher must set ONWARD_SSH_KEY}"
+ssh_options=(
+  -i "$KEY"
+  -o IdentitiesOnly=yes
+  -o StrictHostKeyChecking=accept-new
+  -o ConnectTimeout=15
+  -o ServerAliveInterval=15
+  -o ServerAliveCountMax=3
+)
 PUSH=/opt/lab-secrets/push
 
 rc=0
@@ -99,7 +107,7 @@ if (( ${#secret_hosts[@]} )); then
     targets=()
     for h in "${secret_hosts[@]}"; do
       echo "==> fetch ${h} system for its secrets"
-      if ssh -n -i "${KEY}" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new \
+      if ssh -n "${ssh_options[@]}" \
            "root@${h}" lab-fetch "$sha" "$cache_name" "$cache_key" "${PATHS[${h%%.*}]}"; then
         targets+=(--target "${h%%.*}=${PATHS[${h%%.*}]}")
       else
@@ -119,8 +127,11 @@ fi
 
 for h in "${HOSTS[@]}"; do
   echo "==> switch ${h} to ${sha}"
-  if ssh -i "${KEY}" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new \
-       "root@${h}" lab-switch "$sha" "$cache_name" "$cache_key" "${PATHS[${h%%.*}]}"; then
+  system_path="${PATHS[${h%%.*}]}"
+  # The system path is selected locally for this host.
+  # shellcheck disable=SC2029
+  if ssh "${ssh_options[@]}" \
+       "root@${h}" lab-switch "$sha" "$cache_name" "$cache_key" "$system_path"; then
     echo "    ${h} ok"
   else
     echo "    ${h} FAILED" >&2

@@ -44,6 +44,7 @@ test:
 	python3 scripts/check-ci-deploy.py
 	python3 scripts/check-host-lists.py
 	python3 scripts/check-kite-backups.py
+	python3 -B -m unittest discover -s nixos/hosts/kite -p test_music_integrity.py
 	script="$$(mktemp)" && \
 		$(NIX) eval --raw .#nixosConfigurations.falcon.config.systemd.services.freshrss-sqlite-backup.script > "$$script" && \
 		python3 scripts/check-freshrss-backup.py "$$script"; \

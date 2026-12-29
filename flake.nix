@@ -23,7 +23,7 @@
     # the tag and run `nix flake update chatting` to move it. Its nixpkgs is
     # deliberately not made to follow ours, so the packages built here are the
     # ones Chatting's CI built and tested for that release.
-    chatting.url = "github:EdwardSalkeld/chatting/v0.1.969";
+    chatting.url = "github:EdwardSalkeld/chatting/v0.1.985";
     spend-ledger.url = "github:EdwardSalkeld/spend-ledger/8a046bed0a066313205635ec17f5b3824bdb17ad";
     media-collection-manager = {
       url = "github:brokensbone/media-collection-manager";
@@ -32,10 +32,11 @@
     city-list = {
       url = "github:brokensbone/city-list";
     };
-    homecloud.url = "github:EdwardSalkeld/homecloud/12e275b275d0e52a2c87ebef6698a245bbe9a3a2";
+    homecloud.url = "github:EdwardSalkeld/homecloud/798d575276b376d5fa5a35176df7d37d2517972c";
+    example-site.url = "github:EdwardSalkeld/example1/f854e45a4e50ceee9d1da526e4d8c32f8356fe16";
     # bbmb is release-pinned; change the ref to move it.
     bbmb = {
-      url = "github:EdwardSalkeld/bbmb/v17";
+      url = "github:EdwardSalkeld/bbmb/v21";
       flake = false;
     };
   };
@@ -53,6 +54,7 @@
       media-collection-manager,
       city-list,
       homecloud,
+      example-site,
       bbmb,
       ...
     }:
@@ -340,6 +342,7 @@
         falcon = mkHost "falcon" {
           labBase = false;
           proxmoxGuest = false;
+          specialArgs.exampleSitePackage = example-site.packages.${system}.default;
         };
       };
     };

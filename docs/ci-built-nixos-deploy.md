@@ -72,6 +72,10 @@ Fourth's dispatcher preserves command arguments and checks out the latest
 request unless those are exactly the hosts on its fixed list. It then sends
 each host the pinned
 `lab-switch <commit> <cache-name> <cache-key> <system-path>` request.
+Fourth gives each SSH connection 15 seconds to establish and drops an
+established connection after about 45 seconds without a server response.
+A failed SSH connection makes the deploy fail after the remaining hosts
+have been attempted.
 
 Before the switches, hosts that declare lab secrets in the manifest at that
 commit get `lab-fetch` with the same arguments: the same checks and fetch,

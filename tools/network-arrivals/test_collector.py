@@ -142,6 +142,29 @@ class Database(unittest.TestCase):
         self.assertEqual(len(emitted), 3)
         self.assertEqual(len({r["event_id"] for r in emitted}), 3)
 
+    def test_event_priority_across_multiple_rows_for_one_mac(self):
+        self.save([lease()])
+        new_mac = "02:11:22:33:44:56"
+        snapshot = [
+            lease(new_mac, "10.4.1.70"),
+            lease(new_mac, "10.4.1.71"),
+            lease(new_mac, "10.4.20.70"),
+            lease(new_mac, "10.4.20.71"),
+        ]
+        self.save(snapshot)
+        self.save(snapshot)
+        with self.db.cursor() as cursor:
+            cursor.execute("SELECT kind, host(address) FROM events ORDER BY id")
+            self.assertEqual(
+                cursor.fetchall(),
+                [
+                    ("new_identity", "10.4.1.70"),
+                    ("new_address", "10.4.1.71"),
+                    ("new_zone", "10.4.20.70"),
+                    ("new_address", "10.4.20.71"),
+                ],
+            )
+
     def test_main_collects_baseline_arrival_and_preserves_state_on_api_failure(self):
         with tempfile.TemporaryDirectory() as directory:
             metrics = Path(directory) / "collector.prom"

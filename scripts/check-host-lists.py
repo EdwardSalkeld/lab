@@ -78,7 +78,15 @@ with tempfile.TemporaryDirectory(prefix="check-host-lists-") as directory:
     log = temp / "calls"
     manifest = temp / "manifest.json"
     stubs = {
-        "ssh": '[[ "$*" != *lab-fetch*kite* || -z "${TEST_FETCH_FAIL:-}" ]]',
+        "ssh": """if [[ "$*" == *" lab-switch "* || "$*" == *" lab-fetch "* ]]; then
+  [[ " $* " == *" -o ConnectTimeout=15 "* &&
+     " $* " == *" -o ServerAliveInterval=15 "* &&
+     " $* " == *" -o ServerAliveCountMax=3 "* ]] || exit 99
+fi
+if [[ "$*" == *"root@falcon."*" lab-switch "* && -n "${TEST_SWITCH_FAIL:-}" ]]; then
+  exit 255
+fi
+[[ "$*" != *lab-fetch*kite* || -z "${TEST_FETCH_FAIL:-}" ]]""",
         "git": """case "$1" in
   cat-file) [[ -n "${TEST_MANIFEST:-}" ]] ;;
   show) cat "$TEST_MANIFEST" ;;
@@ -164,6 +172,12 @@ fi""",
 
     def targets(hosts):
         return "".join(f" --target {h}={store}{h}" for h in hosts)
+
+    rc, calls = run("nix-switch.sh", request, TEST_SWITCH_FAIL="1")
+    check(
+        rc == 1 and len(switches(calls)) == len(fqdns),
+        f"nix-switch.sh did not continue after losing SSH to Falcon: rc={rc} {calls}",
+    )
 
     rc, calls = run("nix-switch.sh", request, TEST_MANIFEST=str(manifest))
     check(
