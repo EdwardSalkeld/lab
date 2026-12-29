@@ -23,10 +23,6 @@ in
       content = "falcon_example_site_env";
       restartUnits = [ "example-site.service" ];
     };
-    "example-site.htpasswd" = {
-      content = "falcon_example_site_htpasswd";
-      owner = "nginx";
-    };
   };
 
   users.groups.${user} = { };
@@ -108,9 +104,6 @@ in
   services.nginx.virtualHosts.${domain} = {
     enableACME = true;
     forceSSL = true;
-    # Whoever finishes EmDash's setup page first becomes its administrator, so
-    # the whole site stays behind a password for now.
-    basicAuthFile = secrets."example-site.htpasswd".path;
     # See webhooks.nix.
     extraConfig = ''
       add_header Strict-Transport-Security "max-age=31536000" always;
@@ -120,8 +113,6 @@ in
       extraConfig = ''
         # New images go straight to R2, but edited ones come through here.
         client_max_body_size 51m;
-        # The password above is not one of EmDash's own tokens.
-        proxy_set_header Authorization "";
       '';
     };
   };
