@@ -200,6 +200,11 @@ let
       ];
       jobs = [
         {
+          name = "deploy-log-review";
+          prompt = "Inspect recent deployment workflow logs in this selected repository only. Look for actionable warnings, deprecations, and recurring failures. Check existing issues and pull requests before pursuing a finding; verify its cause against the current configuration and open a tested fix PR where warranted. Report if there are no deployment workflows or their logs are inaccessible. Summarize evidence and unresolved findings; do not expose secrets from logs.";
+          model_tier = "speculative";
+        }
+        {
           name = "security";
           prompt = "Audit this repository for a concrete security vulnerability. Verify any finding and propose a fix if warranted.";
           model_tier = "speculative_deep";
