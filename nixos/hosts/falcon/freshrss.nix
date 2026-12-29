@@ -102,9 +102,7 @@ in
     group = "freshrss";
     phpEnv.DATA_PATH = dataDir;
     # Match upstream 1.30.4's session hardening for the native PHP pool.
-    phpOptions = ''
-      session.upload_progress.enabled = Off
-    '';
+    phpOptions."session.upload_progress.enabled" = "Off";
     settings = {
       "listen.owner" = "nginx";
       "listen.group" = "nginx";
