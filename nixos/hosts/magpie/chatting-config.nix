@@ -201,7 +201,7 @@ let
       jobs = [
         {
           name = "deploy-log-review";
-          prompt = "Inspect recent deployment workflow logs for this repository and any deployment repository that builds or deploys it. Look for actionable warnings, deprecations, and recurring failures. Check existing issues and pull requests before pursuing a finding; verify its cause against the current configuration and open a tested fix PR where warranted. Summarize the evidence and any inaccessible logs or unresolved findings; do not expose secrets from logs.";
+          prompt = "Inspect recent deployment workflow logs in this selected repository only. Look for actionable warnings, deprecations, and recurring failures. Check existing issues and pull requests before pursuing a finding; verify its cause against the current configuration and open a tested fix PR where warranted. Report if there are no deployment workflows or their logs are inaccessible. Summarize evidence and unresolved findings; do not expose secrets from logs.";
           model_tier = "speculative";
         }
         {
