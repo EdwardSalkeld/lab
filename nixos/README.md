@@ -5,7 +5,7 @@ flake's `nixosConfigurations`:
 
 - `partridge`: monitoring, PostgreSQL, Forgejo and Vaultwarden VM on `sol`.
 - `magpie`: chatting and Forgejo runner VM on `sol`.
-- `kite`: media VM on `luna` for Jellyfin, Navidrome, MPD, Photoview and MCM.
+- `kite`: media VM on `luna` for Jellyfin, Navidrome, MPD, Photoview, Calibre-Web and MCM.
 - `falcon`: Hetzner Cloud host for FreshRSS and the public proxies.
 
 Shared modules are under `modules/`. The Proxmox VMs import
