@@ -16,7 +16,7 @@ network side.
 | --- | --- | --- | --- | --- |
 | `partridge` | VM on `sol` | Monitoring (Prometheus, Loki, Grafana), PostgreSQL, Forgejo, Vaultwarden and the Bitwarden mirror, data jobs; Tailscale subnet router and exit node | Yes (`terraform/nixos-vm.tf`) | CI, via fourth |
 | `magpie` | VM on `sol` | Chatting (BBMB, handler, worker) and the Forgejo Actions runner | Yes (`terraform/nixos-vm.tf`) | CI, via fourth |
-| `kite` | VM on `luna` | Media: Jellyfin, Navidrome, MPD, Photoview, MCM; off-site restic backup of its data disk | Yes (`terraform/kite-vm.tf`), except its passed-through host disks and USB DAC | CI, via fourth |
+| `kite` | VM on `luna` | Media: Jellyfin, Navidrome, MPD, Photoview, Calibre-Web, MCM; off-site restic backup of its data disk | Yes (`terraform/kite-vm.tf`), except its passed-through host disks and USB DAC | CI, via fourth |
 | `falcon` | Hetzner Cloud | Public edge: FreshRSS, public proxies for Navidrome and Chatting webhooks; Tailscale exit node | No | CI, via fourth over Tailscale |
 
 Machines this repo does not configure:

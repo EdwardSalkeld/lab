@@ -5,6 +5,7 @@
     ./hardware-configuration.nix
     ./web.nix
     ./photoview.nix
+    ./books.nix
     ./mcm.nix
     ./backups.nix
     ./freshrss-backup-pull.nix

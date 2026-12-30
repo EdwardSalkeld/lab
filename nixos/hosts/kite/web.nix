@@ -5,6 +5,7 @@ let
   navidromeDomain = "navidrome.alcachofa.faith";
   photoviewDomain = "photos.alcachofa.faith";
   mcmDomain = "mcm.alcachofa.faith";
+  booksDomain = "books.alcachofa.faith";
   hostDomain = "kite.int.alcachofa.faith";
 in
 {
@@ -37,6 +38,7 @@ in
         navidromeDomain
         photoviewDomain
         mcmDomain
+        booksDomain
         hostDomain
       ];
       group = "nginx";
@@ -76,6 +78,25 @@ in
         forceSSL = true;
         useACMEHost = jellyfinDomain;
         locations."/".proxyPass = "http://127.0.0.1:8000";
+      };
+
+      ${booksDomain} = {
+        forceSSL = true;
+        useACMEHost = jellyfinDomain;
+        # Kobo sync keeps its place in headers, both ways, that can be too big
+        # for the defaults.
+        extraConfig = "large_client_header_buffers 4 64k;";
+        locations."/" = {
+          proxyPass = "http://127.0.0.1:8083";
+          extraConfig = ''
+            # Without this Calibre-Web sends Kobos plain http addresses.
+            proxy_set_header X-Scheme $scheme;
+            proxy_buffer_size 128k;
+            proxy_buffers 4 256k;
+            proxy_busy_buffers_size 256k;
+            client_max_body_size 200m;
+          '';
+        };
       };
     };
   };

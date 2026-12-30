@@ -52,7 +52,7 @@ Repo-managed NixOS hosts:
 - `partridge` on `sol`: Prometheus, Loki, Grafana, PostgreSQL, Forgejo,
   Vaultwarden and the Bitwarden mirror
 - `magpie` on `sol`: chatting services and Forgejo runner
-- `kite` on `luna`: Jellyfin, Navidrome, MPD, Photoview and MCM
+- `kite` on `luna`: Jellyfin, Navidrome, MPD, Photoview, Calibre-Web and MCM
 - `falcon` on Hetzner Cloud: FreshRSS, plus public proxies for Kite's Navidrome
   and Chatting's webhooks on Magpie
 
