@@ -20,7 +20,8 @@ in
   # files outside systemd's per-start private /tmp, with no age-based cleanup.
   systemd.tmpfiles.rules = [
     "d /var/lib/worker/chatting-tmp 0700 worker worker -"
-    "d /srv/chatting/attachments/imap 2750 handler chatting-attachments -"
+    # See /srv/chatting/attachments in configuration.nix.
+    "d /srv/chatting/attachments/imap 2750 handler chatting-attachments 14d"
   ];
 
   systemd.targets.chatting = {
@@ -93,12 +94,7 @@ in
       ProtectHome = true;
       ProtectSystem = "strict";
       ReadOnlyPaths = [ handlerConfigPath ];
-      ReadWritePaths = [
-        "/var/lib/handler"
-        # Handler downloads Telegram attachments here for the worker to read;
-        # /srv is read-only under ProtectSystem=strict without this.
-        "/srv/chatting/attachments"
-      ];
+      ReadWritePaths = [ "/var/lib/handler" ];
       Restart = "always";
       RestartSec = "5s";
       UMask = "0077";
@@ -164,13 +160,11 @@ in
         "TMPDIR=/var/lib/worker/chatting-tmp"
         "CHATTING_CONFIG_DIR=/etc/chatting"
         "CHATTING_MODEL_HIGH=gpt-6.1-terra"
-        "CHATTING_OUTBOUND_ATTACHMENT_DIR=/srv/chatting/outbound-attachments"
         "CHATTING_MODEL_LOW=gpt-6-luna"
         # Personal mailbox classification runs as a thread of this worker,
         # sharing its TypeSafe key. It stays off until the cache path is set.
         # /var/lib/worker is already in ReadWritePaths.
         "CHATTING_PERSONAL_CACHE_PATH=/var/lib/worker/personal-inbox-cache.db"
-        "CHATTING_PERSONAL_PDF_ROOT=/srv/chatting/attachments/personal-inbox-ledger"
         # Personal triage feedback is data in memory, refreshed per new mail.
         "CHATTING_PERSONAL_RULES_REPO=/srv/chatting/workspace/memory"
         # Skip routine bot updates using the reviewed owner policy in memory.
@@ -206,7 +200,6 @@ in
         "/var/lib/worker"
         "/srv/chatting/workspace"
         "/srv/chatting/workspaces"
-        "/srv/chatting/outbound-attachments"
       ];
       Restart = "always";
       RestartSec = "5s";
