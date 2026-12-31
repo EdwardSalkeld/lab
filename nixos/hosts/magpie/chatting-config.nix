@@ -59,8 +59,8 @@ let
       "dependabot[bot]"
       "copilot-pull-request-reviewer[bot]"
     ];
+    # No "email": mail comes in over IMAP but Chatting does not send any.
     allowed_egress_channels = [
-      "email"
       "telegram"
       "log"
       "telegram_reaction"
@@ -77,12 +77,6 @@ let
     imap_mailbox = "Chatting";
     imap_search = "UNSEEN";
     imap_attachment_dir = "/srv/chatting/attachments/imap";
-
-    smtp_host = "smtp.fastmail.com";
-    smtp_port = 465;
-    smtp_username = "edsalkeld@fastmail.com";
-    smtp_password_env = "CHATTING_SMTP_PASSWORD";
-    smtp_from = "billy@alcachofa.faith";
 
     telegram_enabled = true;
     telegram_bot_token_env = "CHATTING_TELEGRAM_BOT_TOKEN";

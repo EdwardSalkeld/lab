@@ -3,7 +3,7 @@
 # the whole file's VAR=value lines. The config JSON (chatting-config.nix)
 # refers to these by env-var name.
 #
-# magpie_chatting_handler_env: CHATTING_IMAP_PASSWORD, CHATTING_SMTP_PASSWORD,
+# magpie_chatting_handler_env: CHATTING_IMAP_PASSWORD,
 #   CHATTING_TELEGRAM_BOT_TOKEN, CHATTING_PERSONAL_JMAP_TOKEN,
 #   CHATTING_GITHUB_WEBHOOK_SECRET, CHATTING_LEDGER_INGEST_TOKEN.
 # magpie_chatting_worker_env: BILLY_MEMORY_SECRET_PASSPHRASE, TYPESAFE_API_KEY.
