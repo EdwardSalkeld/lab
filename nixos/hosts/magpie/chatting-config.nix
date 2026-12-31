@@ -76,6 +76,7 @@ let
     imap_password_env = "CHATTING_IMAP_PASSWORD";
     imap_mailbox = "Chatting";
     imap_search = "UNSEEN";
+    imap_attachment_dir = "/srv/chatting/attachments/imap";
 
     smtp_host = "smtp.fastmail.com";
     smtp_port = 465;
