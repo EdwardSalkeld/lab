@@ -36,7 +36,7 @@
     example-site.url = "github:EdwardSalkeld/example1/053e0df8c882fda19b259d02037ea7de59c1fb5d";
     # bbmb is release-pinned; change the ref to move it.
     bbmb = {
-      url = "github:EdwardSalkeld/bbmb/v21";
+      url = "github:EdwardSalkeld/bbmb/v22";
       flake = false;
     };
   };
