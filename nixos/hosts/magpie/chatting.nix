@@ -20,6 +20,7 @@ in
   # files outside systemd's per-start private /tmp, with no age-based cleanup.
   systemd.tmpfiles.rules = [
     "d /var/lib/worker/chatting-tmp 0700 worker worker -"
+    "d /srv/chatting/attachments/imap 2750 handler chatting-attachments -"
   ];
 
   systemd.targets.chatting = {
