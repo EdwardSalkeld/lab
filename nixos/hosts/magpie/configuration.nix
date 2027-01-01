@@ -182,15 +182,12 @@
     # at /srv/chatting/workspaces for per-item workspaces.
     "d /srv/chatting/workspace/workspaces 0750 worker worker -"
     "d /srv/chatting/workspaces 0750 worker worker -"
-    # Shared drop point for Telegram attachments: the handler downloads into
-    # it, the worker (a different OS user) reads them back. 0755 so the worker
-    # can traverse; handler owns it so it can write. Pre-created here rather
-    # than left to the handler's runtime MkdirAll, whose 0700 (UMask=0077)
-    # would lock the worker out.
-    "d /srv/chatting/attachments 0755 handler handler -"
-    # Outbound copies are group-readable by the handler, without exposing
-    # private per-item workspaces. Remove abandoned copies after one day.
-    "d /srv/chatting/outbound-attachments 2770 worker chatting-attachments 1d"
+    # Attachments now travel through BBMB and nothing writes here. Recent
+    # conversations still refer to these files, so let them age out. Remove
+    # this, its imap directory and the chatting-attachments group after
+    # 14 January 2027.
+    "d /srv/chatting/attachments 0755 handler handler 14d"
+    "R /srv/chatting/outbound-attachments"
     "d /etc/chatting 0755 root root -"
     "d /var/lib/bbmb 0750 bbmb bbmb -"
     "d /var/lib/handler 0700 handler handler -"

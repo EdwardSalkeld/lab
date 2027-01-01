@@ -76,7 +76,6 @@ let
     imap_password_env = "CHATTING_IMAP_PASSWORD";
     imap_mailbox = "Chatting";
     imap_search = "UNSEEN";
-    imap_attachment_dir = "/srv/chatting/attachments/imap";
 
     telegram_enabled = true;
     telegram_bot_token_env = "CHATTING_TELEGRAM_BOT_TOKEN";
@@ -101,20 +100,6 @@ let
       "-1003738951842"
     ];
     telegram_context_refs = contextRefs;
-    # Shared with the worker (a different OS user), not handler-private: the
-    # worker/executor has to read the downloaded photo. See the tmpfiles rule
-    # and the handler's ReadWritePaths in chatting.nix.
-    telegram_attachment_dir = "/srv/chatting/attachments";
-    # The handler refuses to send an outbound attachment whose local path falls
-    # outside this allowlist (a fail-closed guard against a caller naming an
-    # arbitrary file to exfiltrate). Include inbound attachments, outbound
-    # staging, and the workspaces. Files must also be readable by the handler.
-    egress_attachment_allowed_dirs = [
-      "/srv/chatting/attachments"
-      "/srv/chatting/outbound-attachments"
-      workspaceDir
-      workspacesDir
-    ];
 
     context_refs = contextRefs;
 
