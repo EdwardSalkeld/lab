@@ -1336,8 +1336,7 @@
       ],
       "title": "BBMB Files Held",
       "type": "timeseries",
-      "description": "Attachments stored in BBMB. Incoming files are kept for 14 days; outgoing files are deleted once sent.",
-      "timeFrom": "14d"
+      "description": "Attachments stored in BBMB. Incoming files are kept for 14 days; outgoing files are deleted once sent."
     },
     {
       "datasource": {
@@ -1444,8 +1443,7 @@
       ],
       "title": "BBMB File Storage",
       "type": "timeseries",
-      "description": "Disk space used by attachments stored in BBMB.",
-      "timeFrom": "14d"
+      "description": "Disk space used by attachments stored in BBMB."
     }
   ],
   "preload": false,
