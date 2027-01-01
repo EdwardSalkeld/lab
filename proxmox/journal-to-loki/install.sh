@@ -7,8 +7,8 @@ host=$(hostname -s)
 dir=$(cd -- "$(dirname -- "$0")" && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-curl -fL --retry 3 -o "$tmp/alloy.zip" https://github.com/grafana/alloy/releases/download/v1.16.0/alloy-linux-amd64.zip
-echo "eb5596594498c32e8e400694e9acb4a9176fe524cdbc3d9ccbe5b0afe5a02f9c  $tmp/alloy.zip" | sha256sum -c -
+curl -fL --retry 3 -o "$tmp/alloy.zip" https://github.com/grafana/alloy/releases/download/v1.23.0/alloy-linux-amd64.zip
+echo "4f29754be839b01d336fc5cc1432a78f8e8c1dc6b827cc92d9f5adfcea5a7863  $tmp/alloy.zip" | sha256sum -c -
 python3 -m zipfile -e "$tmp/alloy.zip" "$tmp"
 chmod 755 "$tmp/alloy-linux-amd64"
 HOSTNAME="$host" "$tmp/alloy-linux-amd64" validate "$dir/config.alloy"
