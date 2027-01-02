@@ -111,11 +111,11 @@
     "linear-export": {
       "flake": false,
       "locked": {
-        "lastModified": 1798035950,
-        "narHash": "sha256-M7/CvIHvMYyF9mn2E8pn9wdhnCPuQZYLyJ4AboRtcYE=",
+        "lastModified": 1798542229,
+        "narHash": "sha256-QsfQsBMPBJY+2PYiZ/52oogQaj3gfiZQCwQyf0nHWJ8=",
         "owner": "EdwardSalkeld",
         "repo": "linear-export",
-        "rev": "a7997c481dd3ee22baf3b1055988761eaf3990f5",
+        "rev": "f48579f0b715085420e854b6995288be6e5c3a16",
         "type": "github"
       },
       "original": {
@@ -160,11 +160,11 @@
     },
     "nixpkgs-unstable": {
       "locked": {
-        "lastModified": 1798133650,
-        "narHash": "sha256-2rvXFYkA23euPm2t5DRYd3QPDFRqZ29gRciOCJCUpuU=",
+        "lastModified": 1798585937,
+        "narHash": "sha256-cFFBlN1oB3vUYCTO5xXnLITRXejvLt/Nu7qx63hJFRs=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "cdaea047fcab9e534ffff5011e32872ec500665d",
+        "rev": "0a961f2ba865a8881a7689536f72d7a37a9b0c9b",
         "type": "github"
       },
       "original": {
