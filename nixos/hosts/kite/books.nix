@@ -14,7 +14,7 @@ let
   # accepts it under the name of its release download, so the module's
   # enableKepubify, which gives the plain name, does nothing.
   kepubify = pkgs.linkFarm "calibre-web-kepubify" {
-    kepubify-linux-64bit = lib.getExe pkgs.kepubify;
+    kepubify-linux-64bit = lib.getExe' pkgs.kepubify "kepubify";
   };
 in
 {

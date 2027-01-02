@@ -61,8 +61,8 @@ def spec_path(command, hostname, store, current_system, nominated):
     """The spec comes from a Nix-built system on this host, never the caller.
 
     Its variables, owners and units decide what runs as which user, so a caller
-    who could supply them could take over a service. Returns the spec's path
-    and whether it is the running system's.
+    who could supply them could take over a service. Returns the spec's path,
+    whether to prune undeclared files, and whether the system is staged.
     """
     words = command.split(" ")
     if words[0] != COMMAND or len(words) > 2:
@@ -97,7 +97,8 @@ def spec_path(command, hostname, store, current_system, nominated):
         os.path.realpath(store)
     ):
         raise Rejected(f"{path} does not resolve inside {store}")
-    return path, len(words) == 1
+    staged = os.path.realpath(system) != os.path.realpath(current_system)
+    return path, len(words) == 1, staged
 
 
 def load_spec(path):
@@ -259,7 +260,7 @@ def receive(
     hostname, store, current_system, nominated, directory, systemctl, stdin, out, err
 ):
     try:
-        path, running = spec_path(
+        path, prune, staged = spec_path(
             os.environ.get("SSH_ORIGINAL_COMMAND", ""),
             hostname,
             store,
@@ -317,7 +318,7 @@ def receive(
             os.fsync(dir_fd)
             # A push for a system not yet switched to leaves the running
             # system's files, so a rolled-back switch still finds them.
-            if running:
+            if prune:
                 for name in remove_undeclared(dir_fd, set(spec)):
                     print(f"removed: {name}", file=out)
         except OSError as error:
@@ -336,9 +337,21 @@ def receive(
         )
         if result.returncode == 0:
             print(f"restarted: {unit}", file=out)
-        else:
-            print(f"restart failed: {unit} (exit {result.returncode})", file=err)
-            rc = 1
+            continue
+        if staged:
+            # A new unit will first be loaded by the switch after this push.
+            state = subprocess.run(
+                [systemctl, "show", "--property=LoadState", "--value", "--", unit],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                check=False,
+            )
+            if state.returncode == 0 and state.stdout.strip() == b"not-found":
+                print(f"restart deferred until switch: {unit}", file=out)
+                continue
+        print(f"restart failed: {unit} (exit {result.returncode})", file=err)
+        rc = 1
     return rc
 
 
