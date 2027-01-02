@@ -41,11 +41,11 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1798036221,
-        "narHash": "sha256-eOewqDWh2nHCMyUwGtVAovRSYXNnelrubdjHjrFfhjc=",
+        "lastModified": 1798895436,
+        "narHash": "sha256-V0CNkw2kVkR5OqR7ssf28zCO0kQrSGeC08SaUMLKGks=",
         "owner": "EdwardSalkeld",
         "repo": "city-list",
-        "rev": "13814b187ca95e1272f794cbd644fe220b928b3d",
+        "rev": "daa42b79b482815f37f0f4de2d1ecbb36c0a04e1",
         "type": "github"
       },
       "original": {
@@ -131,13 +131,13 @@
       "locked": {
         "lastModified": 1798183128,
         "narHash": "sha256-Y07Gn4otvwP5+DXsYaSY8sOn50kt4XnfZy+1dKHjt64=",
-        "owner": "brokensbone",
+        "owner": "EdwardSalkeld",
         "repo": "media-collection-manager",
         "rev": "4b91d990a2bdd433e7fca0722847b6143d21db8c",
         "type": "github"
       },
       "original": {
-        "owner": "brokensbone",
+        "owner": "EdwardSalkeld",
         "repo": "media-collection-manager",
         "type": "github"
       }

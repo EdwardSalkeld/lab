@@ -26,7 +26,7 @@
     chatting.url = "github:EdwardSalkeld/chatting/v0.1.1023";
     spend-ledger.url = "github:EdwardSalkeld/spend-ledger/8a046bed0a066313205635ec17f5b3824bdb17ad";
     media-collection-manager = {
-      url = "github:brokensbone/media-collection-manager";
+      url = "github:EdwardSalkeld/media-collection-manager";
     };
     # city-list is moved by lock-only pull requests that its own repo opens.
     city-list = {
