@@ -129,11 +129,11 @@
         "nixpkgs": "nixpkgs_5"
       },
       "locked": {
-        "lastModified": 1798183128,
-        "narHash": "sha256-Y07Gn4otvwP5+DXsYaSY8sOn50kt4XnfZy+1dKHjt64=",
+        "lastModified": 1798910242,
+        "narHash": "sha256-D1cSsnY3OLoUsHP60YgbkfWW30wQ/uCKq+755j5gfFs=",
         "owner": "EdwardSalkeld",
         "repo": "media-collection-manager",
-        "rev": "4b91d990a2bdd433e7fca0722847b6143d21db8c",
+        "rev": "a57de9da767ea23f8f2aa256467867f268a4720b",
         "type": "github"
       },
       "original": {
