@@ -43,13 +43,13 @@
       "locked": {
         "lastModified": 1798036221,
         "narHash": "sha256-eOewqDWh2nHCMyUwGtVAovRSYXNnelrubdjHjrFfhjc=",
-        "owner": "brokensbone",
+        "owner": "EdwardSalkeld",
         "repo": "city-list",
         "rev": "13814b187ca95e1272f794cbd644fe220b928b3d",
         "type": "github"
       },
       "original": {
-        "owner": "brokensbone",
+        "owner": "EdwardSalkeld",
         "repo": "city-list",
         "type": "github"
       }
