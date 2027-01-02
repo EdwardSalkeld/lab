@@ -37,7 +37,7 @@ rolls Partridge back. Check `systemctl status city-list` and
 `journalctl -u city-list` if it fails to start.
 
 The app is built by the flake in
-[brokensbone/city-list](https://github.com/brokensbone/city-list). When its
+[EdwardSalkeld/city-list](https://github.com/EdwardSalkeld/city-list). When its
 tests pass on `main`, a workflow there opens a pull request here that moves the
 `city-list` entry in `flake.lock`; merging it deploys. To move it by hand, run
 `nix flake update city-list`.

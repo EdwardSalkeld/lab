@@ -26,11 +26,11 @@
     chatting.url = "github:EdwardSalkeld/chatting/v0.1.1023";
     spend-ledger.url = "github:EdwardSalkeld/spend-ledger/8a046bed0a066313205635ec17f5b3824bdb17ad";
     media-collection-manager = {
-      url = "github:brokensbone/media-collection-manager";
+      url = "github:EdwardSalkeld/media-collection-manager";
     };
     # city-list is moved by lock-only pull requests that its own repo opens.
     city-list = {
-      url = "github:brokensbone/city-list";
+      url = "github:EdwardSalkeld/city-list";
     };
     homecloud.url = "github:EdwardSalkeld/homecloud/2cfe1c3c05e111c07610cef9feb76c5e80acadb5";
     example-site.url = "github:EdwardSalkeld/example1/053e0df8c882fda19b259d02037ea7de59c1fb5d";
