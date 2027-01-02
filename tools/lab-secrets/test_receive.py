@@ -53,6 +53,11 @@ class ReceiveTest(unittest.TestCase):
             f"#!{sys.executable}\n"
             "import sys\n"
             f"open({str(self.log)!r}, 'a').write(' '.join(sys.argv[1:]) + '\\n')\n"
+            "if sys.argv[-1] == 'new.service':\n"
+            "    if sys.argv[1] == 'show':\n"
+            "        print('not-found')\n"
+            "        sys.exit(0)\n"
+            "    sys.exit(5)\n"
             "sys.exit(3 if sys.argv[-1] == 'broken.service' else 0)\n"
         )
         self.systemctl.chmod(0o755)
@@ -246,6 +251,43 @@ class ReceiveTest(unittest.TestCase):
         self.assertEqual(out, "")
         self.assertIn("missing file app.env", err)
         self.assertEqual(self.listing(), ["hook.env"])
+
+    def test_staged_push_defers_missing_unit_and_restarts_existing_unit(self):
+        target = self.fetched(self.make_system("2"))
+        self.write_spec(
+            {
+                "hook.env": {
+                    "env": {"WEBHOOK": "hook_url"},
+                    "restartUnits": ["new.service", "shared.service"],
+                }
+            },
+            target,
+        )
+        bundle = json.dumps({"files": {"hook.env": {"WEBHOOK": VALUES["WEBHOOK"]}}})
+        rc, out, err = self.run_receiver(
+            bundle.encode(), f"lab-secrets-receive {target}"
+        )
+        self.assertEqual(rc, 0, err)
+        self.assertIn("hook.env: changed", out)
+        self.assertIn("restart deferred until switch: new.service", out)
+        self.assertIn("restarted: shared.service", out)
+        self.assertEqual(self.listing(), ["hook.env"])
+
+    def test_named_push_to_running_system_reports_missing_unit(self):
+        self.write_spec(
+            {
+                "hook.env": {
+                    "env": {"WEBHOOK": "hook_url"},
+                    "restartUnits": ["new.service"],
+                }
+            }
+        )
+        bundle = json.dumps({"files": {"hook.env": {"WEBHOOK": VALUES["WEBHOOK"]}}})
+        rc, _, err = self.run_receiver(
+            bundle.encode(), f"lab-secrets-receive {self.system}"
+        )
+        self.assertEqual(rc, 1, err)
+        self.assertIn("restart failed: new.service (exit 5)", err)
 
     def test_system_path_must_belong_to_this_host_and_store(self):
         elsewhere = self.root / "elsewhere"

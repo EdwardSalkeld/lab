@@ -228,6 +228,8 @@ command passes it the host's name.
   does not linger. A push for a named system removes nothing. Symlinks and
   directories there are left alone.
 - The `restartUnits` of every changed file are try-restarted, each unit once.
+  When staging files for a different system, a unit that systemd reports as
+  missing is left for the switch to load.
   A failed restart is reported and the rest still run; the exit status is
   then 1. The next push finds the file unchanged and restarts nothing, so a
   failed restart has to be redone by hand.
